@@ -127,11 +127,13 @@ class MainWindow(QMainWindow):
     file_selected = Signal(str)
     
     def open_file(self):
+        #global path         #Testing something
         logger.debug("Action has been triggered: 'open_file'.")
         #print("File opening")
         path = fs.main()
         self.file_selected.emit(path)
-        return path
+        logger.debug("Signal should have been triggered succesfully")
+        #return path
             
     def emulator_start(self):
         logger.debug("Action has been triggered: 'emulator_start'.")

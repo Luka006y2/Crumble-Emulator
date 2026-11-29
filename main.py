@@ -23,14 +23,16 @@ def main():
     app = QApplication([])
     gui_emulator = gui_main.Emulator(emulator_runtime_context)
     window = gui_main.MainWindow(emulator_runtime_context)
-    window.file_selected.connect(file_process.main)
+    window.file_selected.connect(lambda path: emulator_main.main(path, emulator_runtime_context))
     window.showMaximized()
     app.exec()
     
-    emulator_main.run_program()
-    
+    #window.file_selected.connect(lambda path: emulator_main.main(path, emulator_runtime_context))
+
     gui_emulator.start()
     logger.info("Startup finished, CRUMBLE EMULATOR ready")
+    
+    
     #---------
     
     # while True:

@@ -10,10 +10,10 @@ class BlockProcessingError(Exception): pass
 class Pin(Enum):
     """General purpose pins available in the Crumble board
     Pin: A | B | C | D"""
-    A = auto() #"A"
-    B = auto() #"B"
-    C = auto() #"C"
-    D = auto() #"D"
+    A = "A"
+    B = "B"
+    C = "C"
+    D = "D"
     #TEST
     # DIGITAL = auto()
     # BOARD_POSITIVE = auto()
