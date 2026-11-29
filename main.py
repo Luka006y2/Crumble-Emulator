@@ -27,11 +27,10 @@ def main():
     window.showMaximized()
     app.exec()
     
-    #window.file_selected.connect(lambda path: emulator_main.main(path, emulator_runtime_context))
+    #window.file_selected.connect(lambda path: emulator_main.main(path, emulator_runtime_context)
 
     gui_emulator.start()
     logger.info("Startup finished, CRUMBLE EMULATOR ready")
-    
     
     #---------
     

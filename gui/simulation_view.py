@@ -148,7 +148,7 @@ class SimulationView(QGraphicsView):
         )
 
         self.scene.addItem(self.temp_cable)
-        #Test:
+        #Not sure why I need it but I do for it to work:
         self.start_port = port
 
     def finish_cable(self, end_port):
@@ -158,20 +158,20 @@ class SimulationView(QGraphicsView):
         
         #Try/Except to fix a bug that raises a nonessential exception: there may be a better way
         try:
-            self.temp_cable.end_port = end_port
+            self.temp_cable.end_port = end_port.port
         except AttributeError:
             pass
-        #print(self.temp_cable)
         
         self.temp_cable.set_end(end)
 
-        self.temp_cable = None
         self.cable_start_port = None
         
         if not isinstance(self.start_port.port, emulator.objects.Pin):
             self.start_port.port, end_port.port = end_port.port, self.start_port.port
         self.main_emulator.board.set_port_connection(self.start_port.port, end_port.port)
         self.start_port = None
+    
+        self.temp_cable = None
 
     def cancel_cable(self):
         self.scene.removeItem(self.temp_cable)
@@ -179,9 +179,8 @@ class SimulationView(QGraphicsView):
         self.temp_cable = None
         self.cable_start_port = None
     
-    def delete_cable(self, item):
-        # print(item.start_port, item.end_port)
-        # print(self.main_emulator.board._pin_connections)
+    def delete_cable(self, item: objects.CableItem):
+        if not isinstance(item.start_port, emulator.objects.Pin):
+            item.start_port, item.end_port = item.end_port, item.start_port
         self.main_emulator.board.set_port_connection(item.start_port, emulator.objects.Connections.NONE)
-        # print(self.main_emulator.board._pin_connections)
         self.scene.removeItem(item)
