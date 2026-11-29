@@ -1,0 +1,187 @@
+from PySide6.QtWidgets import QGraphicsView, QGraphicsScene, QGraphicsPixmapItem
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QPixmap, QBrush
+import miscellaneous.paths as pt
+import emulator.objects
+import emulator.emulator_main
+
+import gui.objects as objects
+
+class SimulationView(QGraphicsView):
+    # ITEMS = []
+    def __init__(self, emulator: emulator.objects.RuntimeContextClass, parent=None):
+        #TEST:
+        self.cable_start_port = None
+        self.temp_cable = None
+        self.start_port = None
+        self.end_port = None
+        super().__init__(parent)
+        
+        self.main_emulator = emulator
+        
+        self.scene = QGraphicsScene(self)
+        self.setScene(self.scene)
+
+        self.scene.setSceneRect(-2000, -1000, 4000, 2000)
+
+        self.centerOn(0, 0)
+        
+        self.setBackgroundBrush(QBrush(Qt.GlobalColor.white))
+        
+        self.setRenderHint(
+            self.renderHints()
+        )
+
+        self.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAsNeeded
+        )
+
+        self.setVerticalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAsNeeded
+        )
+        
+        # for item in self.ITEMS:
+        #     self.scene.addItem(item)
+        crumble = objects.BoardItem(QPixmap(pt.BOARD_IMAGE))
+        motor = objects.MotorItem(QPixmap(pt.MOTOR_IMAGE))
+        self.scene.addItem(crumble)
+        self.scene.addItem(motor)
+        motor.setPos(500, 300)
+        motor.setRotation(180.0)
+        crumble.setPos(0, 0)
+    #BREAKPOINT: Find out how to make this only apply when zooming in, not when moving around with trackpad
+    def wheelEvent(self, event):
+        #print(Qt.NativeGestureType.ZoomNativeGesture.value)
+        self.setTransformationAnchor(self.ViewportAnchor.AnchorUnderMouse)
+        angle = event.angleDelta().y()
+        zoomFactor = 1 + (angle/1000)
+        self.scale(zoomFactor, zoomFactor)
+    
+    #See how can I get the whole cable logic within objects.py (if able)
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            scene_pos = self.mapToScene(
+                event.position().toPoint()
+            )
+
+            items = self.scene.items(scene_pos)
+            # Ports take priority over cables.
+            for item in items:
+                if isinstance(item, objects.PortItem):
+                    self.start_cable(item)
+                    event.accept()
+                    return
+
+            # No port was clicked, so check for a cable.
+            for item in items:
+                if isinstance(item, objects.CableItem):
+                    self.delete_cable(item)
+                    event.accept()
+                    return
+
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        if self.temp_cable is not None:
+            scene_pos = self.mapToScene(
+                event.position().toPoint()
+            )
+
+            items = self.scene.items(scene_pos)
+
+            port = None
+
+            for item in items:
+                if isinstance(item, objects.PortItem):
+                    port = item
+                    break
+
+            if port is not None:
+                # Snap to the center of the port
+                end = port.sceneBoundingRect().center()
+            else:
+                # Follow the mouse normally
+                end = scene_pos
+
+            self.temp_cable.set_end(end)
+
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        #WILL raise exception if hitbox is not detected
+        if event.button() == Qt.MouseButton.LeftButton:
+
+            if self.temp_cable is not None:
+                scene_pos = self.mapToScene(
+                    event.position().toPoint()
+                )
+                
+                items = self.scene.items(scene_pos)
+
+                for item in items:
+                    if isinstance(item, objects.PortItem):
+                        #Try/Except to fix a bug that raises a nonessential exception: there may be a better way
+                        try:
+                            self.finish_cable(item)
+                        except AttributeError:
+                            pass
+                        event.accept()
+                        return
+                    else:
+                        self.cancel_cable()
+
+                event.accept()
+                return
+
+        super().mouseReleaseEvent(event)
+
+    def start_cable(self, port: objects.PortItem):
+        self.cable_start_port = port
+
+        start = port.sceneBoundingRect().center()
+        
+        self.temp_cable = objects.CableItem(
+            start,
+            start,
+            port.port,
+            None
+        )
+
+        self.scene.addItem(self.temp_cable)
+        #Test:
+        self.start_port = port
+
+    def finish_cable(self, end_port):
+        end = end_port.sceneBoundingRect().center()
+        
+        #print(self.temp_cable)
+        
+        #Try/Except to fix a bug that raises a nonessential exception: there may be a better way
+        try:
+            self.temp_cable.end_port = end_port
+        except AttributeError:
+            pass
+        #print(self.temp_cable)
+        
+        self.temp_cable.set_end(end)
+
+        self.temp_cable = None
+        self.cable_start_port = None
+        
+        if not isinstance(self.start_port.port, emulator.objects.Pin):
+            self.start_port.port, end_port.port = end_port.port, self.start_port.port
+        self.main_emulator.board.set_port_connection(self.start_port.port, end_port.port)
+        self.start_port = None
+
+    def cancel_cable(self):
+        self.scene.removeItem(self.temp_cable)
+
+        self.temp_cable = None
+        self.cable_start_port = None
+    
+    def delete_cable(self, item):
+        # print(item.start_port, item.end_port)
+        # print(self.main_emulator.board._pin_connections)
+        self.main_emulator.board.set_port_connection(item.start_port, emulator.objects.Connections.NONE)
+        # print(self.main_emulator.board._pin_connections)
+        self.scene.removeItem(item)
