@@ -174,6 +174,31 @@ class BoardClass:
         state: MotorState | Action and speed to set the motor to"""
         self._motors[motor] = state
 
+#TODO: Test these two new methods work fine.
+    def check_valid_connection(self, pin: Pin | PortType) -> bool:
+        connection = self.get_pin_connection(pin)
+        if isinstance(pin, Pin):
+            if connection not in Connections:
+                return False
+        elif isinstance(pin, PortType):
+            if connection in Connections:
+                return False
+        else:
+            return True
+    
+    def check_valid_connections(self) -> bool:
+        for pin in self._pins:
+            connection = self.get_pin_connection(pin)
+            if isinstance(pin, Pin):
+                if connection not in Connections:
+                    return False
+            elif isinstance(pin, PortType):
+                if connection in Connections:
+                    return False
+            else:
+                return True
+        
+
 @dataclass
 class RuntimeContextClass:
     board: BoardClass
