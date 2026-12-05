@@ -180,6 +180,7 @@ class SimulationView(QGraphicsView):
         self.cable_start_port = None
     
     def delete_cable(self, item: objects.CableItem):
+        #TODO: Try to fix the problem earlier, not here. Two lines after are a patch
         if not isinstance(item.start_port, emulator.objects.Pin):
             item.start_port, item.end_port = item.end_port, item.start_port
         self.main_emulator.board.set_port_connection(item.start_port, emulator.objects.Connections.NONE)
