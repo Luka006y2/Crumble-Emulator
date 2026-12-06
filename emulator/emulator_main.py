@@ -14,9 +14,7 @@ logger.debug("TEST")
 def run_program(program: objects.Program, runtime_context: objects.RuntimeContextClass):
     statement = 0 
     for statement in range(0, len(program.statements)):
-        print(statement)
         current = program.statements[statement]
-        print(current)
         if isinstance(current, objects.Statement):
             current.execute(runtime_context)
         else:
@@ -25,7 +23,7 @@ def run_program(program: objects.Program, runtime_context: objects.RuntimeContex
         
 #BREAKPOINT: Globals are temporary fixes
 def main(file_path, runtime_context: objects.RuntimeContextClass):
-    fp.main(file_path)
+    fp.main(file_path, runtime_context)
     program = fp.program
     run_program(program, runtime_context)
 

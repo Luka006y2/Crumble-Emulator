@@ -9,8 +9,11 @@ def program_parser(root) -> objects.Program:
     return objects.Program(language=language, version=version)
 
 #BREAKPOINT: pending
-def variables(elements):
-    pass
+def variable(element, runtime_context: objects.RuntimeContextClass):
+    name = element.text
+    #object = objects.Variable(name, 0)
+    runtime_context.set_variable_value(name, 0)
+    return object
 
 def none(element, program):
     pass
@@ -30,7 +33,8 @@ def InputSocket(element):
         default_value = int(float(default_value)),
         connected_expression = connected_expression
     )
-
+    
+#TODO: Consider if I actually need all functions to return their blocks or simply append them
 def WhenRun(element, program: objects.Program) -> objects.WhenRunBlock:
     x = element.find("x").text
     y = element.find("y").text

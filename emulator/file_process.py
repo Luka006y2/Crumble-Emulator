@@ -29,10 +29,13 @@ Parsers = {
 }
 #BREAKPOINT: Añadir todos los blockes ya creados y listos para parsear del módulo 'parsers'
 
-def main(file_path):
+#TODO: check if better alternative than to use global
+def main(file_path, runtime_context):
     with open(file_path,encoding="UTF-8") as archivo:
         tree = ET.parse(archivo)
         root = tree.getroot()
+        global program
+        program = parsers.program_parser(root)
 
     def get_attached_block(block, index=0):
         point = block.find(f"./attach_point[@index='{index}']")
@@ -42,18 +45,13 @@ def main(file_path):
 
         return next(iter(point), None)
 
-#BREAKPOINT: Find out what happens if two variables hold the same name
+#TODO: Find out what happens if two variables hold the same name
     def var_walk(element):
         for var in element:
-            pass
-            # print(var.text)
-            #BREAKPOINT: pending to parse
+            parsers.variable(var, runtime_context)
 
-#BREAKPOINT: Probably a better way than using a global here
     def canvas_walk(element):
         if element.tag == "Canvas":
-            global program
-            program = parsers.program_parser(element)
             next_block = element[0]
         elif element.tag in Parsers:
             Parsers[element.tag](element, program)
