@@ -5,7 +5,7 @@ import emulator.objects
 from abc import ABC
 
 class PortItem(QGraphicsEllipseItem):
-    def __init__(self, port, parent=None):
+    def __init__(self, port: emulator.objects.Port, parent=None):
         super().__init__(-12.5, -12.5, 25, 25, parent)
         
         self.port = port
@@ -72,7 +72,9 @@ class MotorItem(QGraphicsPixmapItem):
         self.ports = {}
         self.create_ports()
     
-    PORT_POSITIONS = {
+    PORT_POSITIONS = {#dict(zip([emulator.objects.Port("MOTOR_POSITIVE", emulator.objects.PortType.MOTOR_POSITIVE, emulator.objects.DigitalState.HI), emulator.objects.Port("MOTOR_NEGATIVE", emulator.objects.PortType.MOTOR_NEGATIVE, emulator.objects.DigitalState.LO)], [QPointF(180, 30), QPointF(180, 95)]))
+    
+    #{
         emulator.objects.Port("MOTOR_POSITIVE", emulator.objects.PortType.MOTOR_POSITIVE, emulator.objects.DigitalState.HI): QPointF(180, 30),
         emulator.objects.Port("MOTOR_NEGATIVE", emulator.objects.PortType.MOTOR_NEGATIVE, emulator.objects.DigitalState.LO): QPointF(180,95),
         # PortType.MOTOR_POSITIVE: QPointF(180, 30),         #Positive pin

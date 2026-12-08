@@ -65,8 +65,9 @@ class MainWindow(QMainWindow):
         label = QLabel("Hello World!")
         label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.simulation_view = SimulationView(self.emulator_runtime_context)
+        self.simulation_view.status_message.connect(self.statusBar().showMessage)
         self.setCentralWidget(self.simulation_view) #BREAKPOINT: label is temporary, central widget will be changed
-        
+
         #TODO: Leave it here for now
         logger.debug("Menu")
         open_action = QAction("Open", self)
@@ -132,6 +133,7 @@ class MainWindow(QMainWindow):
         #print("File opening")
         path = fs.main()
         self.file_selected.emit(path)
+        self.statusBar().showMessage("Opening file...", 2000)
         logger.debug("Signal should have been triggered succesfully")
         #return path
             
@@ -147,11 +149,13 @@ class MainWindow(QMainWindow):
         logger.debug("Action has been triggered: 'zoom_in'.")
         self.simulation_view.setTransformationAnchor(SimulationView.ViewportAnchor.AnchorViewCenter)
         self.simulation_view.scale(1.12, 1.12)
+        self.statusBar().showMessage("Succesfully zoomed in", 1000)
     
     def zoom_out(self):
         logger.debug("Action has been triggered: 'zoom_out'.")
         self.simulation_view.setTransformationAnchor(SimulationView.ViewportAnchor.AnchorViewCenter)
         self.simulation_view.scale(0.88, 0.88)
+        self.statusBar().showMessage("Succesfully zoomed out", 1000)
     
     #BREAKPOINT: Fullscreen won't work: Fix it!
     def fullscreen(self):

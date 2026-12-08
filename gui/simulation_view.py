@@ -1,6 +1,6 @@
 from PySide6.QtWidgets import QGraphicsView, QGraphicsScene, QGraphicsPixmapItem
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QPixmap, QBrush
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QPixmap, QBrush, QPen
 import miscellaneous.paths as pt
 import emulator.objects
 import emulator.emulator_main
@@ -9,6 +9,7 @@ import gui.objects as objects
 
 class SimulationView(QGraphicsView):
     # ITEMS = []
+    status_message = Signal(str, int)
     def __init__(self, emulator: emulator.objects.RuntimeContextClass, parent=None):
         #TEST:
         self.cable_start_port = None
@@ -99,9 +100,25 @@ class SimulationView(QGraphicsView):
             if port is not None:
                 # Snap to the center of the port
                 end = port.sceneBoundingRect().center()
+                
+                #Change color if port connection is valid
+                #TODO: Make port names more understandable
+                if self.temp_cable.can_connect(port.port) == False:
+                    self.temp_cable.setPen(QPen(Qt.GlobalColor.red,5,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap))
+                    self.status_message.emit(f"Invalid connection! Can't connect {self.temp_cable.start_port.name} to {port.port.name}", 3000)
+                elif self.temp_cable.can_connect(port.port) == True:
+                    self.temp_cable.setPen(QPen(Qt.GlobalColor.green,5,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap))
+                    self.status_message.emit("Valid connection", 1000)
+                else:
+                    self.temp_cable.setPen(QPen(Qt.GlobalColor.black,5,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap))
+                    self.status_message.emit("", 0)
+                
             else:
                 # Follow the mouse normally
                 end = scene_pos
+                self.temp_cable.setPen(QPen(Qt.GlobalColor.black,5,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap))
+                self.status_message.emit("", 0)
+                
 
             self.temp_cable.set_end(end)
 
@@ -157,7 +174,8 @@ class SimulationView(QGraphicsView):
             self.temp_cable.end_port = end_port.port
         except AttributeError:
             pass
-
+        self.temp_cable.setPen(QPen(Qt.GlobalColor.black,5,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap))
+        
         if not self.start_port.port.type == emulator.objects.PortType.GENERAL_PIN:
             self.start_port.port, end_port.port = end_port.port, self.start_port.port
 
@@ -169,7 +187,6 @@ class SimulationView(QGraphicsView):
         else:
             self.scene.removeItem(self.temp_cable)
         
-
         self.start_port = None
     
         self.temp_cable = None

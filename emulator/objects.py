@@ -23,6 +23,7 @@ class PortType(Flag):
     GENERAL_PIN = POWER_NEGATIVE | POWER_POSITIVE | LOGIC
 
 #TODO: Test "Frozen" broke nothing
+#(eq=False): "Don't fix it if it ain't broken"
 @dataclass(eq=False)#(frozen=True)
 class Port:
     name: str
@@ -31,6 +32,8 @@ class Port:
 
     def can_connect(self, other: "Port") -> bool:   #This forward reference thing is quite handy
         if (self.type == PortType.POWER_POSITIVE and other.type == PortType.POWER_NEGATIVE) or (self.type == PortType.POWER_NEGATIVE and other.type == PortType.POWER_POSITIVE):
+            return False
+        elif self == other:
             return False
         elif (self.type == PortType.MOTOR_NEGATIVE and other.type != PortType.MOTOR_NEGATIVE) or (self.type == PortType.MOTOR_POSITIVE and other.type != PortType.MOTOR_POSITIVE):
             return False
