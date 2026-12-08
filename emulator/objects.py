@@ -23,7 +23,7 @@ class PortType(Flag):
     GENERAL_PIN = POWER_NEGATIVE | POWER_POSITIVE | LOGIC
 
 #TODO: Test "Frozen" broke nothing
-@dataclass(frozen=True)
+@dataclass(eq=False)#(frozen=True)
 class Port:
     name: str
     type: PortType
@@ -318,10 +318,9 @@ class IOStatement(Statement): pass
 @dataclass
 class DigitalOutputBlock(IOStatement):
     port: Port
-    digitalstate: DigitalState
     def execute(self, context: RuntimeContextClass):
         """Performs the DigitalOutputBlock's action: change the state of a specified pin"""
-        context.board.set_pin_state(self.port.name, self.digitalstate)
+        context.board.set_pin_state(self.port.name, self.port.state)
 
 @dataclass
 class MotorBlock(IOStatement):

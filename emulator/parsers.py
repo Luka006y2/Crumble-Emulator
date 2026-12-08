@@ -43,11 +43,11 @@ def WhenRun(element, program: objects.Program) -> objects.WhenRunBlock:
 
 #TODO: After pin refactoring I need to refactor ALL parsers... -sobs-
 def DigitalOutput(element, program: objects.Program) -> objects.DigitalOutputBlock:
-    port = objects.Port(element.find("pin").text, objects.PortType.GENERAL_PIN)
-    state = objects.DigitalState(element.find("state").text)
+    port = objects.Port(element.find("pin").text,
+                        objects.PortType.GENERAL_PIN,
+                        objects.DigitalState(1 if element.find("state").text == "HI" else 0))
     object = objects.DigitalOutputBlock(
         port = port,
-        digitalstate = state
     )
     program.statements.append(object)
     return object
