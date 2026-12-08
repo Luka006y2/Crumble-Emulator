@@ -1,67 +1,115 @@
 from abc import ABC
-from enum import Enum, auto
+from enum import Enum, auto, Flag
 from dataclasses import dataclass, field
 from time import monotonic
 from random import randint
 
 class BlockProcessingError(Exception): pass
 
-#Should actually be Logic_Pin, but I realized too late when all the code was already using it
-class Pin(Enum):
-    """General purpose pins available in the Crumble board
-    Pin: A | B | C | D"""
-    A = "A"
-    B = "B"
-    C = "C"
-    D = "D"
-    #TEST
-    # DIGITAL = auto()
-    # BOARD_POSITIVE = auto()
-    # BOARD_NEGATIVE = auto()
-    # MOTOR_POSITIVE = auto()
-    # MOTOR_NEGATIVE = auto()
-    # MOTOR = auto()
-    # SERVO = auto()
-    # SPARKLE = auto()
-
-class PortType(Enum):
-    NONE = auto()
-    DIGITAL = auto()
-    BOARD_POSITIVE_TOP = auto()
-    BOARD_POSITIVE_DOWN = auto()
-    BOARD_NEGATIVE_TOP = auto()
-    BOARD_NEGATIVE_DOWN = auto()
-    BOARD_M1_POSITIVE = auto()
-    BOARD_M1_NEGATIVE = auto()
-    BOARD_M2_POSITIVE = auto()
-    BOARD_M2_NEGATIVE = auto()
-    MOTOR_POSITIVE = auto()
-    MOTOR_NEGATIVE = auto()
-    MOTOR = auto()
-    SERVO = auto()
-    SPARKLE = auto()
-
 class DigitalState(Enum):
     """Digital states available for pins in the Crumble board resembling binary states
     State: HI (1) | LO (0)"""
-    HI = "HI"
-    LO = "LO"
+    HI = 1
+    LO = 0
+
+class PortType(Flag):
+    POWER_POSITIVE = auto()
+    POWER_NEGATIVE = auto()
+    LOGIC = auto()
+
+    MOTOR_POSITIVE = auto()
+    MOTOR_NEGATIVE = auto()
+    
+    GENERAL_PIN = POWER_NEGATIVE | POWER_POSITIVE | LOGIC
+
+#TODO: Test "Frozen" broke nothing
+@dataclass(frozen=True)
+class Port:
+    name: str
+    type: PortType
+    state: DigitalState
+
+    def can_connect(self, other: "Port") -> bool:   #This forward reference thing is quite handy
+        if (self.type == PortType.POWER_POSITIVE and other.type == PortType.POWER_NEGATIVE) or (self.type == PortType.POWER_NEGATIVE and other.type == PortType.POWER_POSITIVE):
+            return False
+        return bool(self.type & other.type)     #Okay, so 'and' and '&' were never actually the same thing...
+
+@dataclass
+class Wire:
+    start: Port
+    end: Port
+
+    @property
+    def is_valid(self) -> bool:
+        return self.start.can_connect(self.end)
 
 class MotorNumber(Enum):
     """Motors pins available in the Crumble board
     Motor Number: M1 | M2"""
     M1 = 1
     M2 = 2
+
+@dataclass
+class Motor:
+    positive_port: Port
+    negative_port: Port
+    state: MotorState
+    #TODO: Try and get something more elegant
+    number: MotorNumber# = MotorNumber.M1 if "M1" in str(positive_port) else MotorNumber.M2
     
+    def get_state(self) -> MotorState:
+        return self.state
+    
+    def set_state(self, state: MotorState) -> None:
+        self.state = state
+    
+    #TODO: connecting M1+ and M2- or vice versa should be invalid
+    def check_valid_connection(self) -> bool:
+        if self.positive_port.type == PortType.MOTOR_POSITIVE and self.negative_port.type == PortType.MOTOR_NEGATIVE:
+            return True
+        return False
+
+@dataclass
+class Servo:
+    positive_port: Port
+    negative_port: Port
+    logic_port: Port
+    servo_type: ServoType
+    state: ServoState
+    
+    def check_valid_connection(self) -> bool:
+        if self.positive_port.type == PortType.POWER_POSITIVE and self.negative_port.type == PortType.POWER_NEGATIVE and self.logic_port.type == PortType.GENERAL_PIN:
+            return True
+        return False
+    
+    def get_state(self) -> ServoState:
+        return self.state
+    
+    def set_state(self, state: ServoState) -> None:
+        self.state = state
+
+@dataclass
+class Sparkle:
+    positive_port: Port
+    negative_port: Port
+    logic_port: Port
+    state: SparkleState
+    
+    def check_valid_connection(self) -> bool:
+        if self.positive_port.type == PortType.POWER_POSITIVE and self.negative_port.type == PortType.POWER_NEGATIVE and self.logic_port.type == PortType.GENERAL_PIN and self.logic_port.name == "D":
+            return True
+        return False
+    
+
 class MotorAction(Enum):
     """Actions availble for motors in the Crumble board
     Action: FORWARD | REVERSE | STOP"""
     FORWARD = "FORWARD"
     REVERSE = "REVERSE"
     STOP = "STOP"
-    
+
 class Connections(Enum):
-    """Digital components supported by the program for connection via general purpose pins."""
+    """Digital components supported by the program for connection via logic pins."""
     LED = "LED"
     SPARKLE = "SPARKLE"
     SERVO = "SERVO"
@@ -80,7 +128,7 @@ class ServoType(Enum):
     Type: DEG_270 | SG92R"""
     DEG_270 = 270
     SG92R = "Not sure"
-#BREAKPOINT: Find difference between DEG_270 adn SG92R modes 
+#BREAKPOINT: Find difference between DEG_270 adn SG92R modes
 
 class Expression(ABC):
     """Abstract class from where every expression inherits for organization purposes
@@ -96,7 +144,7 @@ class Variable(Expression):
     def _initialize(self, context: RuntimeContextClass) -> None:
         if self.name not in context._variables.keys():
             context.set_variable_value(self.name, self.value)
-    
+
     def evaluate(self, context: RuntimeContextClass) -> int:
         self._initialize(context)
         return context.get_variable_value(self.name)
@@ -116,7 +164,7 @@ class ServoState:
     """Class defining the state of a servomotor, containing the angle and type of such"""
     angle: int = 0
     mode: ServoType | None = None
-    
+
 @dataclass
 class SparkleState:
     """Class defining the state of a sparkle, containing the current set of RGB values and address"""
@@ -133,115 +181,109 @@ class Program:
 #BREAKPOINT: Added support for PortType as a test to fix a bug, see if it is needed later
 @dataclass
 class BoardClass:
-    _pins: dict[Pin, DigitalState] = field(
-        default_factory=lambda: { pin: DigitalState.LO for pin in Pin }
-    )
-    _pin_connections: dict[Pin, Connections] = field(
-        default_factory=lambda: { pin: Connections.NONE for pin in Pin }
-    )
-    _motors: dict[MotorNumber, MotorState] = field(
-        default_factory=lambda: { motor: MotorState() for motor in MotorNumber }
-    )
-    def get_pin_state(self, pin: Pin | PortType) -> DigitalState:
+    _ports: dict[str, Port] = field(default_factory=dict)
+    #_states: dict[str, DigitalState] = field(default_factory=dict)
+    _wires: list[Wire] = field(default_factory=list)
+    
+    def __post_init__(self):
+        for pin in ("A", "B", "C", "D"):
+            self._add_port(pin, PortType.GENERAL_PIN, DigitalState.LO)
+        
+        for pin in ("BOARD_POSITIVE_TOP", "BOARD_POSITIVE_DOWN"):
+            self._add_port(pin, PortType.POWER_POSITIVE, DigitalState.HI)
+        
+        for pin in ("BOARD_NEGATIVE_TOP", "BOARD_NEGATIVE_DOWN"):
+            self._add_port(pin, PortType.POWER_NEGATIVE, DigitalState.LO)
+        
+        for pin in ("BOARD_M1_POSITIVE", "BOARD_M2_POSITIVE"):
+            self._add_port(pin, PortType.MOTOR_POSITIVE, DigitalState.HI)
+            
+        for pin in ("BOARD_M1_NEGATIVE", "BOARD_M2_NEGATIVE"):
+            self._add_port(pin, PortType.MOTOR_NEGATIVE, DigitalState.LO)
+        
+    def _add_port(self, name: str, port_type: PortType, state: DigitalState):
+        self._ports[name] = Port(name, port_type, state)
+    
+    def connect(self, start_port: Port, end_port: Port) -> bool:
+        wire = Wire(start_port, end_port)
+        if not wire.is_valid:
+            return False
+        self._wires.append(wire)
+        return True
+
+    #TODO: update docstrings
+    def get_pin_state(self, name: str) -> DigitalState:
         """Getter for the state of any general purpose pin on the Crumble board.
         pin: Pin | Pin whose state to return"""
-        return self._pins[pin]
-    
-    def set_pin_state(self, pin: Pin | PortType, state: DigitalState) -> None:
+        return self._ports[name].state
+
+    def set_pin_state(self, name: str, state: DigitalState) -> None:
         """Setter for the state of any general purpose pin on the Crumble board.
         ARGS:
         pin: Pin | Pin whose state to set
         state: DigitalState | State to set the pin into"""
-        self._pins[pin] = state
-    
-    def get_pin_connection(self, pin: Pin | PortType) -> Connections:
-        """Getter for the connected device to any general purpose pin on the Crumble board.
-        pin: Pin | Pin whose state to return"""
-        return self._pin_connections[pin]
-    
-    #BREAKPOINT: was previously "set_pin_connection", check nothing broke after change
-    def set_port_connection(self, pin: Pin | PortType, connection: Connections | PortType) -> None:
-        """Setter for the connected device to any general purpose pin on the Crumble board.
-        ARGS:
-        pin: Pin | Pin whose active connection to change
-        connection: Connections | Connection to set the pin to"""
-        self._pin_connections[pin] = connection
-
-    def set_motor_state(self, motor: MotorNumber, state: MotorState) -> None:
-        """Setter for the action and speed of any motor on the Crumble board
-        ARGS:
-        motor: MotorNumber | Motor whose state to set
-        state: MotorState | Action and speed to set the motor to"""
-        self._motors[motor] = state
-
-#TODO: Test these two new methods work fine.
-    def check_valid_connection(self, pin: Pin | PortType) -> bool:
-        connection = self.get_pin_connection(pin)
-        if isinstance(pin, Pin):
-            if connection not in Connections:
-                return False
-        elif isinstance(pin, PortType):
-            if connection in Connections:
-                return False
-        else:
-            return True
-    
-    def check_valid_connections(self) -> bool:
-        for pin in self._pins:
-            connection = self.get_pin_connection(pin)
-            if isinstance(pin, Pin):
-                if connection not in Connections:
-                    return False
-            elif isinstance(pin, PortType):
-                if connection in Connections:
-                    return False
-            else:
-                return True
-        
+        self._ports[name].state = state
 
 @dataclass
 class RuntimeContextClass:
     board: BoardClass
     _variables: dict[str, int] = field(default_factory=dict)
-    _servos: dict[Pin, ServoState] = field(default_factory=dict)
-    sparkles: dict[int | Variable, SparkleState] = field(default_factory=dict)
-    
+    _motors: dict[MotorNumber, Motor] = field(default_factory=dict)
+    _servos: dict[Port, Servo] = field(default_factory=dict)
+    _sparkles: dict[int, Sparkle] = field(default_factory=dict)
+
+    # def __post_init__(self):
+    #     for motor in MotorNumber:
+    #         self.set_motor(motor, Motor())
+
     def get_variable_value(self, name: str) -> int:
         """Getter that returns the value of any variable as an integer.
         name: str | (Lowercase) Name of the variable"""
         return self._variables[name]
-    
+
     def set_variable_value(self, name: str, value: int):
         """Setter for any variable in the program, used to set or change variable values."""
         self._variables[name] = value
     
-    def get_servo_state(self, pin: Pin) -> ServoState:
+    def get_motor(self, number: MotorNumber) -> Motor:
+        return self._motors[number]
+    
+    def set_motor(self, number: MotorNumber, motor: Motor) -> None:
+        self._motors[number] = motor
+        
+    def get_servo(self, port: Port) -> Servo:
         """Getter for any servo connected to the Crumble board.
         pin: Pin where servo connection is held whose information to return"""
-        return self._servos[pin]
-    
-    def set_servo_state(self, pin: Pin, state: ServoState) -> None:
+        return self._servos[port]
+
+    def set_servo(self, port: Port, servo: Servo) -> None:
         """Setter for any servo connected to the Crumble board.
         ARGS:
         pin: Pin | Pin where the connection is held
         state: ServoState | Angle to which the servo will be set"""
-        self._servos[pin] = state
-    
-    def get_sparkle_rgb(self, address: int):
+        self._servos[port] = servo
+
+#TODO: See if I should evaluate variable here or earlier
+    def get_sparkle(self, address: int | Variable, context: RuntimeContextClass):
         """Getter for any sparkle connected to the Crumble board.
         address: given address to the sparkle, starting at 0"""
+        if isinstance(address, Variable):
+            return self._sparkles[address.evaluate(context)]
         return self.sparkles[address]
-    
-    def set_sparkle_rgb(self, address: int, rgb: SparkleState):
+
+    def set_sparkle(self, address: int | Variable, sparkle: Sparkle, context: RuntimeContextClass):
         """Setter for any sparkle connected to the Crumble board.
         ARGS:
         address: int | Address of the sparkle where the action is to be performed
         rgb: SparkleState | Set of colors for the sparkle to set"""
-        self.sparkles[address] = rgb
+        if isinstance(address, Variable):
+            self.sparkles[address.evaluate(context)] = sparkle
+        else:
+            self.sparkles[address] = sparkle
 
 @dataclass
 class Colour:
-    red: InputSocket 
+    red: InputSocket
     green: InputSocket
     blue: InputSocket
 
@@ -266,66 +308,72 @@ class IOStatement(Statement): pass
 
 @dataclass
 class DigitalOutputBlock(IOStatement):
-    pin: Pin
+    port: Port
     digitalstate: DigitalState
     def execute(self, context: RuntimeContextClass):
         """Performs the DigitalOutputBlock's action: change the state of a specified pin"""
-        context.board.set_pin_state(self.pin, self.digitalstate)
+        context.board.set_pin_state(self.port.name, self.digitalstate)
 
 @dataclass
 class MotorBlock(IOStatement):
     motor_ID: MotorNumber
     action: MotorAction
     speed: InputSocket | None = None
+    
     def execute(self, context: RuntimeContextClass):
         """Performs the MotorBlock's action: change the action or speed of a specified motor"""
-        context.board.set_motor_state(self.motor_ID, MotorState(
+        motor_old = context.get_motor(self.motor_ID)
+        motor_old.set_state(MotorState(
             self.action,
             self.speed.evaluate(context) if self.speed is not None and self.action is not MotorAction.STOP else 0
-            ))
+        ))
+        context.set_motor(self.motor_ID, motor_old)
 #BREAKPOINT: Check pending on whether stop makes sure no speed is applied
 
 @dataclass
 class DigitalInputBlock(Expression):
-    pin: Pin
+    port: Port
     digitalstate: DigitalState
-    
+
     def evaluate(self, context: RuntimeContextClass) -> bool:
-        return context.board.get_pin_state(self.pin) == self.digitalstate
+        return context.board.get_pin_state(self.port.name) == self.digitalstate
 
 @dataclass
 class AnalogueInput(Expression):
-    pin: Pin
-    
+    port: Port
+
     def evaluate(self, context: RuntimeContextClass):
         pass
 
 @dataclass
 class ServoBlock(IOStatement):
-    pin: Pin
+    port: Port
     angle: InputSocket
-    
-    def _initialize(self, context: RuntimeContextClass):
-        if self.pin not in context._servos.keys():
-            context.set_servo_state(self.pin, ServoState())
-            context.board.set_pin_connection(self.pin, Connections.SERVO)
-        
+
+    # def _initialize(self, context: RuntimeContextClass):
+    #     if self.port not in context._servos.keys():
+    #         context.set_servo(self.port, Servo())
+    #         context.set_servo_state()
+    #         context.board.set_pin_connection(self.pin, Connections.SERVO)
+
     def execute(self, context: RuntimeContextClass):
         """Performs the ServboBlock's action: control a specified servo, regardless of mode"""
-        self._initialize(context)
-        context.set_servo_state(self.pin, ServoState(self.angle.evaluate(context)))
+        # self._initialize(context)
+        servo_old = context.get_servo(self.port)
+        servo_old.set_state(ServoState(self.angle.evaluate(context)))
+        context.set_servo(self.port, servo_old)
 
 @dataclass
 class ServoBlockType(IOStatement):
-    pin: Pin
+    pin: str
     angle: InputSocket
     type: ServoType
-    
+
     def _initialize(self, context: RuntimeContextClass):
         if self.pin not in context._servos.keys():
             context.set_servo_state(self.pin, ServoState())
             context.board.set_pin_connection(self.pin, Connections.SERVO)
-    
+
     def execute(self, context: RuntimeContextClass):
         """Performs the ServoBlockType's action: control a specified servo with regard to the mode"""
         self._initialize(context)
@@ -335,8 +383,8 @@ class ServoBlockType(IOStatement):
 #BREAKPOINT: Once behavior of ServoOffBlock is clarified, determine whether initialization is required
 @dataclass
 class ServoOffBlock(IOStatement):
-    pin: Pin
-    
+    pin: str
+
     def execute(self, context: RuntimeContextClass):
         """Turns off a specified servo"""
         pass
@@ -344,9 +392,9 @@ class ServoOffBlock(IOStatement):
 #BREAKPOINT: GUI: Add a slider that lets change this dinamically
 @dataclass
 class DistanceBlock(Expression):
-    trig: Pin
-    echo: Pin
-    
+    trig: str
+    echo: str
+
     def evaluate(self, context: RuntimeContextClass):
         while True:
             try:
@@ -360,12 +408,12 @@ class SparkleStatement(Statement): pass
 class SetSparkleBlock(SparkleStatement):
     address: InputSocket
     colour: Colour      #They use brit spelling...
-    
+
     #BREAKPOINT: GUI: Make initialization trigger off by sparkle connection
     def initialize(self, context: RuntimeContextClass) -> None:
         if self.address.evaluate(context) not in context.sparkles.keys():
             context.set_sparkle_rgb(self.address.evaluate(context), SparkleState(0, 0, 0))
-            context.board.set_pin_connection(Pin.D, Connections.SPARKLE)
+            context.board.set_pin_connection(str.D, Connections.SPARKLE)
 
     def execute(self, context: RuntimeContextClass) -> None:
         self.initialize(context)
@@ -378,15 +426,15 @@ class SetSparkleBlock(SparkleStatement):
 @dataclass
 class TurnSparkleOffBlock(SparkleStatement):
     address: InputSocket
-    
+
     def execute(self, context: RuntimeContextClass) -> None:
         if self.address.evaluate(context) in context.sparkles.keys():
             context.set_sparkle_rgb(self.address.evaluate(context), SparkleState(0, 0, 0))
-    
+
 @dataclass
 class SetAllSparklesBlock(SparkleStatement):
     colour: Colour
-            
+
     def execute(self, context: RuntimeContextClass) -> None:
         for address in context.sparkles:
             context.set_sparkle_rgb(address, SparkleState(
@@ -406,12 +454,12 @@ class TurnAllSparklesOffBlock(SparkleStatement):
 class SetSparkleRGBBlock(SparkleStatement):
     address: InputSocket
     colour: Colour
-    
+
     #BREAKPOINT: GUI: Make initialization trigger off by sparkle connection
     def initialize(self, context: RuntimeContextClass) -> None:
         if self.address.evaluate(context) not in context.sparkles.keys():
             context.set_sparkle_rgb(self.address.evaluate(context), SparkleState(0, 0, 0))
-            context.board.set_pin_connection(Pin.D, Connections.SPARKLE)
+            context.board.set_pin_connection(str.D, Connections.SPARKLE)
 
     def execute(self, context: RuntimeContextClass) -> None:
         self.initialize(context)
@@ -420,11 +468,11 @@ class SetSparkleRGBBlock(SparkleStatement):
             self.colour.green.evaluate(context),
             self.colour.blue.evaluate(context)
             ))
-    
+
 @dataclass
 class SetAllSparklesRGBBlock(SparkleStatement):
     colour: Colour
-            
+
     def execute(self, context: RuntimeContextClass) -> None:
         for address in context.sparkles:
             context.set_sparkle_rgb(address, SparkleState(
@@ -432,7 +480,7 @@ class SetAllSparklesRGBBlock(SparkleStatement):
             self.colour.green.evaluate(context),
             self.colour.blue.evaluate(context)
             ))
-    
+
 @dataclass
 class SetSparkleBatonBlock(SparkleStatement):
     def execute(self):
@@ -447,12 +495,12 @@ class SetSparkleMatrixBlock(SparkleStatement):
 class ControlStatement(Statement): pass
 
 #BREAKPOINT: Fix the busy wait!!
-#BREAKPOINT: Researhc time.sleep() behavior, if it only stops active module, see if I could reuse it here instead of 
+#BREAKPOINT: Researhc time.sleep() behavior, if it only stops active module, see if I could reuse it here instead of
 # monotonic()
 @dataclass
 class WaitBlock(ControlStatement):
     time: InputSocket
-    
+
     def execute(self, context: RuntimeContextClass) -> None:
         deadline = monotonic() + self.time.evaluate(context)
         while True:
@@ -463,7 +511,7 @@ class WaitBlock(ControlStatement):
 @dataclass
 class WaitMSBlock(ControlStatement):
     time: InputSocket
-    
+
     def execute(self, context: RuntimeContextClass) -> None:
         deadline = monotonic() + (self.time.evaluate(context) / 1000)
         while True:
@@ -473,7 +521,7 @@ class WaitMSBlock(ControlStatement):
 @dataclass
 class WaitUntilBlock(ControlStatement):
     conditional: Expression
-    
+
     def execute(self, context: RuntimeContextClass):
         while True:
             if self.conditional.evaluate(context) == True:
@@ -507,7 +555,7 @@ class BooleanExpression(Expression): pass
 class EqualityExpression(BooleanExpression):
     larg: InputSocket            #Larg -> Left Argument, that's actually pretty neat
     rarg: InputSocket
-    
+
     def evaluate(self, context: RuntimeContextClass):
         return self.larg.evaluate(context) == self.rarg.evaluate(context)
 
@@ -524,7 +572,7 @@ class InequalityExpression(BooleanExpression):
 class GreaterThanExpression(BooleanExpression):
     larg: InputSocket
     rarg: InputSocket
-    
+
     def evaluate(self, context: RuntimeContextClass):
         return self.larg.evaluate(context) > self.rarg.evaluate(context)
 
@@ -533,7 +581,7 @@ class GreaterThanExpression(BooleanExpression):
 class FewerThanExpression(BooleanExpression):
     larg: InputSocket
     rarg: InputSocket
-    
+
     def evaluate(self, context: RuntimeContextClass):
         return self.larg.evaluate(context) < self.rarg.evaluate(context)
 
@@ -549,14 +597,14 @@ class AndExpression(BooleanExpression):
 class OrExpression(BooleanExpression):
     larg: InputSocket
     rarg: InputSocket
-    
+
     def evaluate(self, context: RuntimeContextClass):
         return self.larg.evaluate(context) or self.rarg.evaluate(context)
 
 @dataclass
 class NotExpression(BooleanExpression):
     rarg: InputSocket       #I see someone at Crumble decided rarg was better than larg or simply arg...
-    
+
     def evaluate(self, context: RuntimeContextClass):
         return not self.rarg.evaluate(context)
 
@@ -591,10 +639,10 @@ class DivisionMathematicalExpression(MathematicalExpression):
 class Random(Expression):
     min: InputSocket
     max: InputSocket
-    
+
     def evaluate(self, context: RuntimeContextClass):
         return randint(self.min.evaluate(context), self.max.evaluate(context))
-        
+
 def runtime_init() -> RuntimeContextClass:
     return RuntimeContextClass(BoardClass())
 

@@ -5,6 +5,8 @@ from PySide6.QtWidgets import QApplication
 from gui import gui_main
 import logging
 
+import time
+
 def main_emulator_init(path):
     return emulator_main.main(path)
 
@@ -35,8 +37,12 @@ def main():
     #---------
     
     # while True:
-    #     if [0==0]:      #Placeholder condition, replace with file selected event from GUI. May perform busy wait
-    #         main_emulator = emulator_main.main("C:/")     #Placeholder path, replace with event-provided information
+    #     print("HIIIIIIIIIIIIIIIIIIIi")
+    #     print(emulator_runtime_context.board._ports)
+    #     print(emulator_runtime_context.board._ports["A"])
+    #     print(emulator_runtime_context.board._wires)
+    #     #print(emulator_runtime_context.board.)
+    #     time.sleep(5)
 
 if __name__ == "__main__":
     main()

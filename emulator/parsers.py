@@ -41,11 +41,12 @@ def WhenRun(element, program: objects.Program) -> objects.WhenRunBlock:
     object = objects.WhenRunBlock(x, y)
     return object
 
+#TODO: After pin refactoring I need to refactor ALL parsers... -sobs-
 def DigitalOutput(element, program: objects.Program) -> objects.DigitalOutputBlock:
-    pin = objects.Pin(element.find("pin").text)
+    port = objects.Port(element.find("pin").text, objects.PortType.GENERAL_PIN)
     state = objects.DigitalState(element.find("state").text)
     object = objects.DigitalOutputBlock(
-        pin = pin,
+        port = port,
         digitalstate = state
     )
     program.statements.append(object)
@@ -55,6 +56,7 @@ def MotorBlock(element, program: objects.Program) -> objects.MotorBlock:
     motor = objects.MotorNumber(int(element.find("motor").text))
     action = objects.MotorAction(element.find("action").text)
     speed = InputSocket(element.find("speed"))
+    
     object = objects.MotorBlock(
         motor_ID = motor,
         action = action,

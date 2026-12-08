@@ -42,7 +42,7 @@ class SimulationView(QGraphicsView):
         
         # for item in self.ITEMS:
         #     self.scene.addItem(item)
-        crumble = objects.BoardItem(QPixmap(pt.BOARD_IMAGE))
+        crumble = objects.BoardItem(emulator.board, QPixmap(pt.BOARD_IMAGE))
         motor = objects.MotorItem(QPixmap(pt.MOTOR_IMAGE))
         self.scene.addItem(crumble)
         self.scene.addItem(motor)
@@ -154,21 +154,20 @@ class SimulationView(QGraphicsView):
     def finish_cable(self, end_port):
         end = end_port.sceneBoundingRect().center()
         
-        #print(self.temp_cable)
-        
         #Try/Except to fix a bug that raises a nonessential exception: there may be a better way
         try:
             self.temp_cable.end_port = end_port.port
         except AttributeError:
             pass
-        
         self.temp_cable.set_end(end)
-
         self.cable_start_port = None
-        
-        if not isinstance(self.start_port.port, emulator.objects.Pin):
+
+        if not self.start_port.port.type == emulator.objects.PortType.GENERAL_PIN:
             self.start_port.port, end_port.port = end_port.port, self.start_port.port
-        self.main_emulator.board.set_port_connection(self.start_port.port, end_port.port)
+
+        print(self.main_emulator.board.connect(self.start_port.port, end_port.port))
+        
+
         self.start_port = None
     
         self.temp_cable = None
@@ -181,7 +180,8 @@ class SimulationView(QGraphicsView):
     
     def delete_cable(self, item: objects.CableItem):
         #TODO: Try to fix the problem earlier, not here. Two lines after are a patch
-        if not isinstance(item.start_port, emulator.objects.Pin):
-            item.start_port, item.end_port = item.end_port, item.start_port
-        self.main_emulator.board.set_port_connection(item.start_port, emulator.objects.Connections.NONE)
+        # Nvm, keeps doing it wrong. BUG, until fixed: connect motor to board, NOT vice versa.
+        #if not isinstance(item.start_port, emulator.objects.Pin):
+        #   item.start_port, item.end_port = item.end_port, item.start_port
+        self.main_emulator.board._wires.remove(emulator.objects.Wire(item.start_port, item.end_port))#((item.start_port, emulator.objects.Connections.NONE)
         self.scene.removeItem(item)
