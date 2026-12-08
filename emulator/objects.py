@@ -32,6 +32,10 @@ class Port:
     def can_connect(self, other: "Port") -> bool:   #This forward reference thing is quite handy
         if (self.type == PortType.POWER_POSITIVE and other.type == PortType.POWER_NEGATIVE) or (self.type == PortType.POWER_NEGATIVE and other.type == PortType.POWER_POSITIVE):
             return False
+        elif (self.type == PortType.MOTOR_NEGATIVE and other.type != PortType.MOTOR_NEGATIVE) or (self.type == PortType.MOTOR_POSITIVE and other.type != PortType.MOTOR_POSITIVE):
+            return False
+        elif self.type == PortType.GENERAL_PIN and other.type == PortType.GENERAL_PIN:
+            return False
         return bool(self.type & other.type)     #Okay, so 'and' and '&' were never actually the same thing...
 
 @dataclass
@@ -64,6 +68,7 @@ class Motor:
         self.state = state
     
     #TODO: connecting M1+ and M2- or vice versa should be invalid
+    #TODO: See if this is still required or should fully transfer logic to the ports
     def check_valid_connection(self) -> bool:
         if self.positive_port.type == PortType.MOTOR_POSITIVE and self.negative_port.type == PortType.MOTOR_NEGATIVE:
             return True
@@ -210,7 +215,11 @@ class BoardClass:
             return False
         self._wires.append(wire)
         return True
-
+    
+    def disconnect(self, start_port: Port, end_port: Port) -> None:
+        wire = Wire(start_port, end_port)
+        self._wires.remove(wire)
+        
     #TODO: update docstrings
     def get_pin_state(self, name: str) -> DigitalState:
         """Getter for the state of any general purpose pin on the Crumble board.

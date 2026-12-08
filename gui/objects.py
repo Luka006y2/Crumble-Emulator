@@ -50,7 +50,8 @@ class BoardItem(QGraphicsPixmapItem):
         # }
     
     def create_ports(self):
-        RAW_POSITIONS = [QPointF(38, 135), QPointF(38, 180), QPointF(168, 180), QPointF(168, 135), QPointF(38, 40)]
+        RAW_POSITIONS = [QPointF(38, 135), QPointF(38, 180), QPointF(168, 180), QPointF(168, 135), QPointF(38, 40), QPointF(38, 85),
+                         QPointF(168, 40), QPointF(168, 85), QPointF(38, 230), QPointF(168, 230), QPointF(38, 275), QPointF(168, 275)]
         PORT_POSITIONS = dict(zip(self.board._ports.values(), RAW_POSITIONS))
         #list(self.board._ports.keys()): x+1
         print(PORT_POSITIONS)

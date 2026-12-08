@@ -152,20 +152,22 @@ class SimulationView(QGraphicsView):
         self.start_port = port
 
     def finish_cable(self, end_port):
-        end = end_port.sceneBoundingRect().center()
-        
         #Try/Except to fix a bug that raises a nonessential exception: there may be a better way
         try:
             self.temp_cable.end_port = end_port.port
         except AttributeError:
             pass
-        self.temp_cable.set_end(end)
-        self.cable_start_port = None
 
         if not self.start_port.port.type == emulator.objects.PortType.GENERAL_PIN:
             self.start_port.port, end_port.port = end_port.port, self.start_port.port
 
-        print(self.main_emulator.board.connect(self.start_port.port, end_port.port))
+        test_var = self.main_emulator.board.connect(self.start_port.port, end_port.port)
+        if test_var:
+            end = end_port.sceneBoundingRect().center()
+            self.temp_cable.set_end(end)
+            self.cable_start_port = None
+        else:
+            self.scene.removeItem(self.temp_cable)
         
 
         self.start_port = None
@@ -179,9 +181,8 @@ class SimulationView(QGraphicsView):
         self.cable_start_port = None
     
     def delete_cable(self, item: objects.CableItem):
-        #TODO: Try to fix the problem earlier, not here. Two lines after are a patch
-        # Nvm, keeps doing it wrong. BUG, until fixed: connect motor to board, NOT vice versa.
-        #if not isinstance(item.start_port, emulator.objects.Pin):
-        #   item.start_port, item.end_port = item.end_port, item.start_port
-        self.main_emulator.board._wires.remove(emulator.objects.Wire(item.start_port, item.end_port))#((item.start_port, emulator.objects.Connections.NONE)
+        #TODO: Try to fix the problem earlier, not here.
+        if not item.start_port.type == emulator.objects.PortType.GENERAL_PIN:
+            item.start_port, item.end_port = item.end_port, item.start_port
+        self.main_emulator.board.disconnect(item.start_port, item.end_port)#((item.start_port, emulator.objects.Connections.NONE)
         self.scene.removeItem(item)
