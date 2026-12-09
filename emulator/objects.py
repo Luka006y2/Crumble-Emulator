@@ -244,9 +244,19 @@ class RuntimeContextClass:
     _servos: dict[Port, Servo] = field(default_factory=dict)
     _sparkles: dict[int, Sparkle] = field(default_factory=dict)
 
-    # def __post_init__(self):
-    #     for motor in MotorNumber:
-    #         self.set_motor(motor, Motor())
+    def __post_init__(self):
+        self.set_motor(MotorNumber.M1, Motor(
+            self.board._ports["BOARD_M1_POSITIVE"],
+            self.board._ports["BOARD_M1_NEGATIVE"],
+            MotorState(),
+            MotorNumber.M1))
+        
+        self.set_motor(MotorNumber.M2, Motor(
+            self.board._ports["BOARD_M2_POSITIVE"],
+            self.board._ports["BOARD_M2_NEGATIVE"],
+            MotorState(),
+            MotorNumber.M2)
+            )
 
     def get_variable_value(self, name: str) -> int:
         """Getter that returns the value of any variable as an integer.
