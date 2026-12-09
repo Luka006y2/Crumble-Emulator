@@ -1,7 +1,7 @@
 import emulator.file_select as fs
 import sys
 from PySide6.QtWidgets import (QMainWindow, QApplication, QWidget, QPushButton, QVBoxLayout, QCheckBox, QStatusBar,
-                               QToolBar, QLabel, QGraphicsScene, QGraphicsView)
+                               QToolBar, QLabel, QGraphicsScene, QGraphicsView, QSizePolicy)
 
 from PySide6.QtGui import QAction, QIcon, QKeySequence
 from PySide6.QtCore import QSize, Qt, Signal, QObject
@@ -62,20 +62,18 @@ class MainWindow(QMainWindow):
         
         self.setStatusBar(QStatusBar(self))
         
-        label = QLabel("Hello World!")
-        label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.simulation_view = SimulationView(self.emulator_runtime_context)
         self.simulation_view.status_message.connect(self.statusBar().showMessage)
-        self.setCentralWidget(self.simulation_view) #BREAKPOINT: label is temporary, central widget will be changed
+        self.setCentralWidget(self.simulation_view)
 
-        #TODO: Leave it here for now
+
+        #TODO: Consider adding status tips
         logger.debug("Menu")
+        file_menu = menu.addMenu("&File")
         open_action = QAction("Open", self)
         open_action.triggered.connect(self.open_file)
         open_action.setStatusTip("Open new Crumble file")
         open_action.setShortcut(QKeySequence.StandardKey.Open)#("Ctrl+o"))
-        #toolbar.addAction(open_action)
-        file_menu = menu.addMenu("&File")
         file_menu.addAction(open_action)
         
         #BREAKPOINT: Add keyboard shortcuts for these
@@ -89,26 +87,36 @@ class MainWindow(QMainWindow):
         emulator_menu.addAction(start_emulator_action)
         emulator_menu.addAction(stop_emulator_action)
         
+        view_menu = menu.addMenu("&View")
         zoom_in_action = QAction("Zoom In", self)
-        #zoom_in_action.setStatusTip("Zoom in")
         zoom_in_action.triggered.connect(self.zoom_in)
         zoom_in_action.setShortcut(QKeySequence.StandardKey.ZoomIn)#("Ctrl++"))
         zoom_out_action = QAction("Zoom Out", self)
         zoom_out_action.triggered.connect(self.zoom_out)
         zoom_out_action.setShortcut(QKeySequence.StandardKey.ZoomOut)#("Ctrl+-"))
-        view_menu = menu.addMenu("&View")
-        view_menu.addAction(zoom_in_action)
-        view_menu.addAction(zoom_out_action)
-        #BREAKPOINT: Fullscreen won't work: Fix it!
         fullscreen_action = QAction("Set Fullscreen", self)
         fullscreen_action.triggered.connect(self.fullscreen)
         fullscreen_action.setShortcut(QKeySequence.StandardKey.FullScreen)
+        maximized_action = QAction("Set Maximized", self)
+        maximized_action.triggered.connect(self.maximize)
+        #maximized_action.setShortcut(QKeySequence.StandardKey.)
+        minimized_action = QAction("Set Minimized", self)
+        minimized_action.triggered.connect(self.minimize)
+        #minimized_action.setShortcut(QKeySequence.StandardKey.)
+        windowed_action = QAction("Set Windowed", self)
+        windowed_action.triggered.connect(self.windowed)
+        #windowed_action.setShortcut(QKeySequence.StandardKey.)
+        view_menu.addAction(zoom_in_action)
+        view_menu.addAction(zoom_out_action)
+        view_menu.addAction(fullscreen_action)
+        view_menu.addAction(maximized_action)
+        view_menu.addAction(minimized_action)
+        view_menu.addAction(windowed_action)
         
         settings_action = QAction("Settings", self)
         settings_action.triggered.connect(self.open_settings)
         settings_action.setStatusTip("Open Crumble Emulator settings")
         settings_action.setShortcut(QKeySequence("Ctrl+,"))#+"))
-        #toolbar.addAction(settings_action)
         settings_menu = menu.addMenu("&Settings")
         settings_menu.addAction(settings_action)
         
@@ -124,18 +132,14 @@ class MainWindow(QMainWindow):
         help_menu.addAction(feedback_action)
         #BREAKPOINT: See how I can make this be in the right side of the menu, not with other actions
 
-    #BREAKPOINT: Find out if this would work (given parent is NOT QObject)
     file_selected = Signal(str)
     
     def open_file(self):
-        #global path         #Testing something
         logger.debug("Action has been triggered: 'open_file'.")
-        #print("File opening")
         path = fs.main()
         self.file_selected.emit(path)
         self.statusBar().showMessage("Opening file...", 2000)
         logger.debug("Signal should have been triggered succesfully")
-        #return path
             
     def emulator_start(self):
         logger.debug("Action has been triggered: 'emulator_start'.")
@@ -157,11 +161,26 @@ class MainWindow(QMainWindow):
         self.simulation_view.scale(0.88, 0.88)
         self.statusBar().showMessage("Succesfully zoomed out", 1000)
     
-    #BREAKPOINT: Fullscreen won't work: Fix it!
     def fullscreen(self):
         logger.debug("Action has been triggered: 'fullscreen'.")
-        window.showFullScreen()
+        self.window().showFullScreen()
+        self.statusBar().showMessage("Changed window size to Fullscreen", 1000)
     
+    def maximize(self):
+        logger.debug("Action has ben triggered: 'maximize'.")
+        self.window().showMaximized()
+        self.statusBar().showMessage("Changed window size to Maximized", 1000)
+    
+    def minimize(self):
+        logger.debug("Action has been triggered: 'minimize'.")
+        self.window().showMinimized()
+        self.statusBar().showMessage("Changed window size to Minimized", 1000)
+    
+    def windowed(self):
+        logger.debug("Action has been triggered: 'windowed'.")
+        self.window().showNormal()
+        self.statusBar().showMessage("Changed window size to Windowed", 1000)
+        
     def open_settings(self):
         logger.debug("Action has been triggered: 'open_settings'.")
         pass
@@ -174,7 +193,6 @@ class MainWindow(QMainWindow):
         logger.debug("Action has been triggered: 'give_feedback'.")
         pass
 
-#BREAKPOINT: Global is temporary fix, fix at some point
 def generate_gui():     #Change later back to main()
     app = QApplication(sys.argv)
     window = MainWindow()
