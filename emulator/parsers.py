@@ -67,6 +67,7 @@ def MotorBlock(element, program: objects.Program) -> objects.MotorBlock:
     program.statements.append(object)
     return object
 
+#TODO: Should maybe change 'program' for the object where the block is inserted
 def DigitalInput(element, program: objects.Program) -> objects.DigitalInputBlock:
     pin = objects.Pin(element.find("pin").text)
     state = objects.DigitalState(element.find("state").text)

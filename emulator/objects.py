@@ -56,13 +56,13 @@ class MotorNumber(Enum):
     M1 = 1
     M2 = 2
 
+#TODO: Building Motor based on the GUI cables, should still be given "state" by the parser
 @dataclass
 class Motor:
-    positive_port: Port
-    negative_port: Port
-    state: MotorState
-    #TODO: Try and get something more elegant
-    number: MotorNumber# = MotorNumber.M1 if "M1" in str(positive_port) else MotorNumber.M2
+    positive_port: Port | None = None
+    negative_port: Port | None = None
+    state: MotorState | None = None
+    number: MotorNumber | None = None
     
     def get_state(self) -> MotorState:
         return self.state
@@ -190,7 +190,6 @@ class Program:
 @dataclass
 class BoardClass:
     _ports: dict[str, Port] = field(default_factory=dict)
-    #_states: dict[str, DigitalState] = field(default_factory=dict)
     _wires: list[Wire] = field(default_factory=list)
     
     def __post_init__(self):
@@ -243,20 +242,23 @@ class RuntimeContextClass:
     _motors: dict[MotorNumber, Motor] = field(default_factory=dict)
     _servos: dict[Port, Servo] = field(default_factory=dict)
     _sparkles: dict[int, Sparkle] = field(default_factory=dict)
+    
+    unwired_components: list[object] = field(default_factory=list)
 
-    def __post_init__(self):
-        self.set_motor(MotorNumber.M1, Motor(
-            self.board._ports["BOARD_M1_POSITIVE"],
-            self.board._ports["BOARD_M1_NEGATIVE"],
-            MotorState(),
-            MotorNumber.M1))
+    # def __post_init__(self):
+    #     #TODO: motor registers on connection, not by default
+    #     self.set_motor(MotorNumber.M1, Motor(
+    #         self.board._ports["BOARD_M1_POSITIVE"],
+    #         self.board._ports["BOARD_M1_NEGATIVE"],
+    #         MotorState(),
+    #         MotorNumber.M1))
         
-        self.set_motor(MotorNumber.M2, Motor(
-            self.board._ports["BOARD_M2_POSITIVE"],
-            self.board._ports["BOARD_M2_NEGATIVE"],
-            MotorState(),
-            MotorNumber.M2)
-            )
+    #     self.set_motor(MotorNumber.M2, Motor(
+    #         self.board._ports["BOARD_M2_POSITIVE"],
+    #         self.board._ports["BOARD_M2_NEGATIVE"],
+    #         MotorState(),
+    #         MotorNumber.M2)
+    #         )
 
     def get_variable_value(self, name: str) -> int:
         """Getter that returns the value of any variable as an integer.
@@ -284,6 +286,48 @@ class RuntimeContextClass:
         pin: Pin | Pin where the connection is held
         state: ServoState | Angle to which the servo will be set"""
         self._servos[port] = servo
+    
+    def resolve_connections(self) -> list[object]:
+        board_ports = set(self.board._ports.values())
+        connections: dict[Port, Port] = {}
+        for wire in self.board._wires:
+            if wire.start in board_ports:
+                connections[wire.start] = wire.end
+            elif wire.end in board_ports:
+                connections[wire.end] = wire.start
+        
+        handlers = {
+            Motor: self.register_motor
+        }
+        
+        registered = []
+        
+        #TODO: see if list() is necessary
+        for component in list(self.unwired_components):
+            handler = handlers.get(type(component))
+            if handler and handler(component, connections):
+                self.unwired_components.remove(component)
+                registered.append(component)
+        
+        return registered
+    
+    def register_motor(self, motor: Motor, connections: dict[Port, Port]) -> bool:
+        if not motor.positive_port or not motor.negative_port:
+            return False
+        
+        motor_1_pins = {self.board._ports["BOARD_M1_POSITIVE"], self.board._ports["BOARD_M1_NEGATIVE"]}
+        motor_2_pins = {self.board._ports["BOARD_M2_POSITIVE"], self.board._ports["BOARD_M2_NEGATIVE"]}
+        
+        if {motor.positive_port, motor.negative_port} == motor_1_pins:
+            motor.number = MotorNumber.M1
+            self._motors[MotorNumber.M1] = motor
+            return True
+        elif {motor.positive_port, motor.negative_port} == motor_2_pins:
+            motor.number = MotorNumber.M2
+            self._motors[MotorNumber.M2] = motor
+            return True
+        
+        return False
 
 #TODO: See if I should evaluate variable here or earlier
     def get_sparkle(self, address: int | Variable, context: RuntimeContextClass):
@@ -430,14 +474,13 @@ class SetSparkleBlock(SparkleStatement):
     address: InputSocket
     colour: Colour      #They use brit spelling...
 
-    #BREAKPOINT: GUI: Make initialization trigger off by sparkle connection
+    #TODO: change to BoardClass, as motor
     def initialize(self, context: RuntimeContextClass) -> None:
         if self.address.evaluate(context) not in context.sparkles.keys():
             context.set_sparkle_rgb(self.address.evaluate(context), SparkleState(0, 0, 0))
             context.board.set_pin_connection(str.D, Connections.SPARKLE)
 
     def execute(self, context: RuntimeContextClass) -> None:
-        self.initialize(context)
         context.set_sparkle_rgb(self.address.evaluate(context), SparkleState(
             self.colour.red.evaluate(context),
             self.colour.green.evaluate(context),

@@ -44,8 +44,8 @@ class SimulationView(QGraphicsView):
         # for item in self.ITEMS:
         #     self.scene.addItem(item)
         crumble = objects.BoardItem(emulator.board, QPixmap(pt.BOARD_IMAGE))
-        #TODO: Motor should register when connected, not post_init. To revamp
         motor = objects.MotorItem(QPixmap(pt.MOTOR_IMAGE))
+        self.main_emulator.unwired_components.append(motor.motor)
         self.scene.addItem(crumble)
         self.scene.addItem(motor)
         motor.setPos(500, 300)
@@ -169,17 +169,16 @@ class SimulationView(QGraphicsView):
         self.start_port = port
 
     def finish_cable(self, end_port):
-        #Try/Except to fix a bug that raises a nonessential exception: there may be a better way
-        try:
-            self.temp_cable.end_port = end_port.port
-        except AttributeError:
-            pass
+        #Should fix the try/except, TODO test it actually does
+        if not self.temp_cable or not self.start_port: return
+        self.temp_cable.end_port = end_port.port
         self.temp_cable.setPen(QPen(Qt.GlobalColor.black,5,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap))
         
         start_port = self.start_port.port
         finish_port = end_port.port
         
-        if not start_port.type == emo.PortType.GENERAL_PIN:
+        #TODO: expand validation to include motor and +/- board pins
+        if start_port not in self.main_emulator.board._ports:# emo.PortType.GENERAL_PIN:
             start_port, finish_port = finish_port, start_port
 
         connection_result = self.main_emulator.board.connect(start_port, finish_port)
@@ -188,6 +187,10 @@ class SimulationView(QGraphicsView):
             self.temp_cable.set_end(end)
             self.cable_start_port = None
             self.status_message.emit(f"Succesfully established connection between ports {start_port.name} and {finish_port.name}", 5000)
+            if finish_port.type == emo.PortType.MOTOR_POSITIVE:
+                end_port.parentItem().motor.positive_port = finish_port
+            elif finish_port.type == emo.PortType.MOTOR_NEGATIVE:
+                end_port.parentItem().motor.negative_port = finish_port
         else:
             self.scene.removeItem(self.temp_cable)
         
@@ -204,7 +207,7 @@ class SimulationView(QGraphicsView):
     
     def delete_cable(self, item: objects.CableItem):
         #TODO: Try to fix the problem earlier, not here.
-        if not item.start_port.type == emo.PortType.GENERAL_PIN:
+        if not item.start_port.type == emo.PortType.GENERAL_PIN:# or not item.start_port.type == emo.PortType.:
             item.start_port, item.end_port = item.end_port, item.start_port
         self.main_emulator.board.disconnect(item.start_port, item.end_port)
         self.scene.removeItem(item)
