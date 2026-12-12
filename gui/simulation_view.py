@@ -2,7 +2,7 @@ from PySide6.QtWidgets import QGraphicsView, QGraphicsScene, QGraphicsPixmapItem
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QPixmap, QBrush, QPen
 import miscellaneous.paths as pt
-import emulator.objects
+import emulator.objects as emo
 import emulator.emulator_main
 
 import gui.objects as objects
@@ -10,7 +10,7 @@ import gui.objects as objects
 class SimulationView(QGraphicsView):
     # ITEMS = []
     status_message = Signal(str, int)
-    def __init__(self, emulator: emulator.objects.RuntimeContextClass, parent=None):
+    def __init__(self, emulator: emo.RuntimeContextClass, parent=None):
         #TEST:
         self.cable_start_port = None
         self.temp_cable = None
@@ -44,21 +44,21 @@ class SimulationView(QGraphicsView):
         # for item in self.ITEMS:
         #     self.scene.addItem(item)
         crumble = objects.BoardItem(emulator.board, QPixmap(pt.BOARD_IMAGE))
+        #TODO: Motor should register when connected, not post_init. To revamp
         motor = objects.MotorItem(QPixmap(pt.MOTOR_IMAGE))
         self.scene.addItem(crumble)
         self.scene.addItem(motor)
         motor.setPos(500, 300)
         motor.setRotation(180.0)
         crumble.setPos(0, 0)
+        
     #BREAKPOINT: Find out how to make this only apply when zooming in, not when moving around with trackpad
     def wheelEvent(self, event):
-        #print(Qt.NativeGestureType.ZoomNativeGesture.value)
         self.setTransformationAnchor(self.ViewportAnchor.AnchorUnderMouse)
         angle = event.angleDelta().y()
         zoomFactor = 1 + (angle/1000)
         self.scale(zoomFactor, zoomFactor)
     
-    #See how can I get the whole cable logic within objects.py (if able)
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             scene_pos = self.mapToScene(
@@ -176,14 +176,18 @@ class SimulationView(QGraphicsView):
             pass
         self.temp_cable.setPen(QPen(Qt.GlobalColor.black,5,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap))
         
-        if not self.start_port.port.type == emulator.objects.PortType.GENERAL_PIN:
-            self.start_port.port, end_port.port = end_port.port, self.start_port.port
+        start_port = self.start_port.port
+        finish_port = end_port.port
+        
+        if not start_port.type == emo.PortType.GENERAL_PIN:
+            start_port, finish_port = finish_port, start_port
 
-        test_var = self.main_emulator.board.connect(self.start_port.port, end_port.port)
-        if test_var:
+        connection_result = self.main_emulator.board.connect(start_port, finish_port)
+        if connection_result:
             end = end_port.sceneBoundingRect().center()
             self.temp_cable.set_end(end)
             self.cable_start_port = None
+            self.status_message.emit(f"Succesfully established connection between ports {start_port.name} and {finish_port.name}", 5000)
         else:
             self.scene.removeItem(self.temp_cable)
         
@@ -196,10 +200,12 @@ class SimulationView(QGraphicsView):
 
         self.temp_cable = None
         self.cable_start_port = None
+        self.start_port = None
     
     def delete_cable(self, item: objects.CableItem):
         #TODO: Try to fix the problem earlier, not here.
-        if not item.start_port.type == emulator.objects.PortType.GENERAL_PIN:
+        if not item.start_port.type == emo.PortType.GENERAL_PIN:
             item.start_port, item.end_port = item.end_port, item.start_port
-        self.main_emulator.board.disconnect(item.start_port, item.end_port)#((item.start_port, emulator.objects.Connections.NONE)
+        self.main_emulator.board.disconnect(item.start_port, item.end_port)
         self.scene.removeItem(item)
+        self.status_message.emit(f"Succesfully deleted connection between ports {item.start_port.name} and {item.end_port.name}", 5000)
