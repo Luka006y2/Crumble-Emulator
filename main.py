@@ -34,15 +34,5 @@ def main():
     gui_emulator.start()
     logger.info("Startup finished, CRUMBLE EMULATOR ready")
     
-    #---------
-    
-    # while True:
-    #     print("HIIIIIIIIIIIIIIIIIIIi")
-    #     print(emulator_runtime_context.board._ports)
-    #     print(emulator_runtime_context.board._ports["A"])
-    #     print(emulator_runtime_context.board._wires)
-    #     #print(emulator_runtime_context.board.)
-    #     time.sleep(5)
-
 if __name__ == "__main__":
     main()
