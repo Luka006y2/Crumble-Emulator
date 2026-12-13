@@ -43,8 +43,10 @@ class SimulationView(QGraphicsView):
         
         # for item in self.ITEMS:
         #     self.scene.addItem(item)
+        self.clock = objects.Clock()
+        self.clock.start()
         crumble = objects.BoardItem(emulator.board, QPixmap(pt.BOARD_IMAGE))
-        motor = objects.MotorItem(QPixmap(pt.MOTOR_IMAGE))
+        motor = objects.MotorItem(QPixmap(pt.MOTOR_IMAGE), QPixmap(pt.GEAR_IMAGE), self.scene, self.clock)
         self.main_emulator.unwired_components.append(motor.motor)
         self.scene.addItem(crumble)
         self.scene.addItem(motor)
@@ -187,6 +189,7 @@ class SimulationView(QGraphicsView):
             self.temp_cable.set_end(end)
             self.cable_start_port = None
             self.status_message.emit(f"Succesfully established connection between ports {start_port.name} and {finish_port.name}", 5000)
+            #TODO: change value from "motor" to something more general other classes can use
             if finish_port.type == emo.PortType.MOTOR_POSITIVE:
                 end_port.parentItem().motor.positive_port = finish_port
             elif finish_port.type == emo.PortType.MOTOR_NEGATIVE:
@@ -207,6 +210,7 @@ class SimulationView(QGraphicsView):
     
     def delete_cable(self, item: objects.CableItem):
         #TODO: Try to fix the problem earlier, not here.
+        #TODO: make the code remove the connection from the pin
         if not item.start_port.type == emo.PortType.GENERAL_PIN:# or not item.start_port.type == emo.PortType.:
             item.start_port, item.end_port = item.end_port, item.start_port
         self.main_emulator.board.disconnect(item.start_port, item.end_port)

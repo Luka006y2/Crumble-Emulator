@@ -1,9 +1,109 @@
-from PySide6.QtWidgets import QGraphicsPixmapItem, QGraphicsEllipseItem, QGraphicsLineItem
-from PySide6.QtGui import QPen      #BREAKPOINT: Deletion pending once debugging is ended
-from PySide6.QtCore import Qt, QPointF, QRectF, QLineF, QSizeF
+from PySide6.QtWidgets import QGraphicsPixmapItem, QGraphicsEllipseItem, QGraphicsLineItem, QWidget
+from PySide6.QtGui import QPen, QBrush, QColor, QPainterPath      #BREAKPOINT: Deletion pending once debugging is ended
+from PySide6.QtCore import Qt, QPointF, QRectF, QLineF, QSizeF, QTimer, QObject, Signal
 import emulator.objects
 from abc import ABC
+import time
 
+#TODO: Not sure if I should make this here, in simulation_view or in gui_main
+class Clock(QObject):
+    tick = Signal(float)
+    def __init__(self, target_fps = 60, parent=None):
+        super().__init__(parent)
+        self.target_fps = target_fps
+        self.interval = 1 / target_fps
+        
+        self.actual_fps = 0
+        self.delta_time = 0.0
+
+        self._last_frame = None
+        self._next_frame = None
+
+        self._fps_alpha = 0.1
+        
+        self._timer = QTimer(self)
+        self._timer.setTimerType(Qt.TimerType.PreciseTimer)
+        self._timer.setSingleShot(True)
+        self._timer.timeout.connect(self._on_tick)
+    
+    def start(self):
+        if self._timer.isActive():
+            return
+
+        now = time.perf_counter()
+
+        self._last_frame = now
+        self._next_frame = now + self.interval
+
+        self._timer.start(0)
+    
+    def stop(self):
+        self._timer.stop()
+    
+    def _on_tick(self):
+        print(self.actual_fps)
+        now = time.perf_counter()
+
+        self.delta_time = now - self._last_frame
+        self._last_frame = now
+
+        # Calculate actual FPS using exponential smoothing
+        if self.delta_time > 0:
+            instant_fps = 1.0 / self.delta_time
+
+            if self.actual_fps == 0:
+                self.actual_fps = instant_fps
+            else:
+                self.actual_fps += self._fps_alpha * (
+                    instant_fps - self.actual_fps
+                )
+
+        self.tick.emit(self.delta_time)
+
+        self._next_frame += self.interval
+
+        now = time.perf_counter()
+
+        # If we're late, skip missed deadlines instead of accumulating lag
+        if self._next_frame <= now:
+            self._next_frame = now + self.interval
+
+        remaining = self._next_frame - now
+
+        delay_ms = max(1, round(remaining * 1000))
+
+        self._timer.start(delay_ms)
+
+class GearImage(QGraphicsPixmapItem):
+    def __init__(self, pixmap, clock: Clock, motor: emulator.objects.Motor, parent=None):
+        super().__init__(pixmap, parent)
+        self.setTransformationMode(Qt.TransformationMode.SmoothTransformation)
+        self.setTransformOriginPoint(self.boundingRect().center())
+        self.setScale(0.35)
+        self.setZValue(255.0)
+        self.clock = clock
+        self.motor = motor
+        
+        self.angular_speed = 0
+        
+        self.clock.tick.connect(self.update_rotation)
+        
+        self.angle = 0.0
+        
+    def update_rotation(self, delta_time):
+        self.angle = (self.angle + self.angular_speed * delta_time) % 360
+
+        self.setRotation(self.angle)
+    
+    def update_speed(self):
+        if self.motor.state.action == emulator.objects.MotorAction.FORWARD:
+            self.angular_speed = self.motor.state.speed
+            return
+        if self.motor.state.action == emulator.objects.MotorAction.REVERSE:
+            self.angular_speed = -self.motor.state.speed
+            return
+        self.angular_speed = 0
+        
 class PortItem(QGraphicsEllipseItem):
     def __init__(self, port: emulator.objects.Port, parent=None):
         super().__init__(-12.5, -12.5, 25, 25, parent)
@@ -46,12 +146,16 @@ class BoardItem(QGraphicsPixmapItem):
             self.ports[emulator_port] = visual_port
 
 class MotorItem(QGraphicsPixmapItem):
-    def __init__(self, pixmap, parent=None):
+    def __init__(self, pixmap, gear_pixmap, scene, clock, parent=None):
         super().__init__(pixmap, parent)
+        self.gear_pixmap = gear_pixmap
+        self.scene = scene
+        self.clock = clock
         self.motor = emulator.objects.Motor()
         self.ports = {}
         self.create_ports()
-    
+        self.create_gear()
+        #TODO: Make it so every time Motor's speed changes, gear knows and changes too
     PORT_POSITIONS = {
         emulator.objects.Port("MOTOR_POSITIVE", emulator.objects.PortType.MOTOR_POSITIVE, emulator.objects.DigitalState.HI): QPointF(180, 30),
         emulator.objects.Port("MOTOR_NEGATIVE", emulator.objects.PortType.MOTOR_NEGATIVE, emulator.objects.DigitalState.LO): QPointF(180,95),
@@ -63,3 +167,7 @@ class MotorItem(QGraphicsPixmapItem):
             visual_port.setPos(position)
             self.ports[emulator_port] = visual_port
     
+    def create_gear(self):
+        gear = GearImage(self.gear_pixmap, self.clock, self.motor)
+        gear.setPos(QPointF(330, 180))
+        self.scene.addItem(gear)

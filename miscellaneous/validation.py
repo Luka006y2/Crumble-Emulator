@@ -124,6 +124,7 @@ def validate_image_assets() -> None:
         MOTOR_IMAGE,
         RED_CABLE_HEAD_IMAGE,
         BLACK_CABLE_HEAD_IMAGE,
+        GEAR_IMAGE,
     ]
 
     file_count = len(os.listdir(IMAGES_DIR))
