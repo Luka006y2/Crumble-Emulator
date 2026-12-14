@@ -4,6 +4,11 @@ from PySide6.QtCore import Qt, QPointF, QRectF, QLineF, QSizeF, QTimer, QObject,
 import emulator.objects
 from abc import ABC
 import time
+import logging
+
+logger = logging.getLogger("[GUI_OBJECTS]")
+logging.basicConfig(filename="logs.log", encoding='UTF-8', level=logging.DEBUG, format='[%(levelname)s] %(name)s @ %(asctime)s: %(message)s')
+
 
 #TODO: Not sure if I should make this here, in simulation_view or in gui_main
 class Clock(QObject):
@@ -25,6 +30,8 @@ class Clock(QObject):
         self._timer.setTimerType(Qt.TimerType.PreciseTimer)
         self._timer.setSingleShot(True)
         self._timer.timeout.connect(self._on_tick)
+        
+        logger.debug("GUI clock __init__ completed.")
     
     def start(self):
         if self._timer.isActive():
@@ -36,9 +43,12 @@ class Clock(QObject):
         self._next_frame = now + self.interval
 
         self._timer.start(0)
+        
+        logger.debug("GUI clock started.")
     
     def stop(self):
         self._timer.stop()
+        logger.debug("GUI clock stopped.")
     
     def _on_tick(self):
         print(self.actual_fps)
@@ -103,6 +113,12 @@ class GearImage(QGraphicsPixmapItem):
             self.angular_speed = -self.motor.state.speed
             return
         self.angular_speed = 0
+    
+    #TODO: Check this works and I forgot nothing
+    def delete(self):
+        self.scene
+        self.clock.tick.disconnect(self.update_rotation)
+        logger.debug(f"Object deleted: GearImage ({self})")
         
 class PortItem(QGraphicsEllipseItem):
     def __init__(self, port: emulator.objects.Port, parent=None):
@@ -145,6 +161,7 @@ class BoardItem(QGraphicsPixmapItem):
             visual_port.setPos(position)
             self.ports[emulator_port] = visual_port
 
+#TODO: Motor could actually add itself onto the scene...
 class MotorItem(QGraphicsPixmapItem):
     def __init__(self, pixmap, gear_pixmap, scene, clock, parent=None):
         super().__init__(pixmap, parent)
@@ -168,6 +185,12 @@ class MotorItem(QGraphicsPixmapItem):
             self.ports[emulator_port] = visual_port
     
     def create_gear(self):
-        gear = GearImage(self.gear_pixmap, self.clock, self.motor)
-        gear.setPos(QPointF(330, 180))
-        self.scene.addItem(gear)
+        self.gear = GearImage(self.gear_pixmap, self.clock, self.motor)
+        self.gear.setPos(QPointF(330, 180))
+        self.scene.addItem(self.gear)
+    
+    def delete(self):
+        self.gear.delete()
+        self.scene.removeItem(self.gear)
+        self.scene.removeItem(self)
+        logger.debug(f"Object deleted: MotorItem ({self})")
