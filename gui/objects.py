@@ -51,7 +51,6 @@ class Clock(QObject):
         logger.debug("GUI clock stopped.")
     
     def _on_tick(self):
-        print(self.actual_fps)
         now = time.perf_counter()
 
         self.delta_time = now - self._last_frame
