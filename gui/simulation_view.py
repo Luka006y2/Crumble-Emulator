@@ -8,7 +8,6 @@ import emulator.emulator_main
 import gui.objects as objects
 
 class SimulationView(QGraphicsView):
-    # ITEMS = []
     status_message = Signal(str, int)
     def __init__(self, emulator: emo.RuntimeContextClass, parent=None):
         #TEST:
@@ -41,10 +40,14 @@ class SimulationView(QGraphicsView):
             Qt.ScrollBarPolicy.ScrollBarAsNeeded
         )
         
-        # for item in self.ITEMS:
-        #     self.scene.addItem(item)
         self.clock = objects.Clock()
         self.clock.start()
+
+        #Not sure if I'd need to make this a property of the class or just let Python get rid of it once added        
+        self.fps_label = objects.FPSLabel(self.clock, self) 
+        self.fps_label.raise_()
+        
+        #TODO: this would add itself when dragged from the left utils board
         crumble = objects.BoardItem(emulator.board, QPixmap(pt.BOARD_IMAGE))
         motor = objects.MotorItem(QPixmap(pt.MOTOR_IMAGE), QPixmap(pt.GEAR_IMAGE), self.scene, self.clock)
         self.main_emulator.unwired_components.append(motor.motor)

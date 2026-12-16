@@ -1,4 +1,4 @@
-from PySide6.QtWidgets import QGraphicsPixmapItem, QGraphicsEllipseItem, QGraphicsLineItem, QWidget
+from PySide6.QtWidgets import QGraphicsPixmapItem, QGraphicsEllipseItem, QGraphicsLineItem, QWidget, QLabel
 from PySide6.QtGui import QPen, QBrush, QColor, QPainterPath      #BREAKPOINT: Deletion pending once debugging is ended
 from PySide6.QtCore import Qt, QPointF, QRectF, QLineF, QSizeF, QTimer, QObject, Signal
 import emulator.objects
@@ -13,7 +13,9 @@ logging.basicConfig(filename="logs.log", encoding='UTF-8', level=logging.DEBUG, 
 #TODO: Not sure if I should make this here, in simulation_view or in gui_main
 class Clock(QObject):
     tick = Signal(float)
-    def __init__(self, target_fps = 60, parent=None):
+    gui_fps_update = Signal(float)
+    
+    def __init__(self, fps_update_interval = 0.25, target_fps = 60, parent=None):
         super().__init__(parent)
         self.target_fps = target_fps
         self.interval = 1 / target_fps
@@ -25,6 +27,10 @@ class Clock(QObject):
         self._next_frame = None
 
         self._fps_alpha = 0.1
+        self.smoothed_delta_time = 0.0
+        
+        self.fps_update_interval = fps_update_interval
+        self.time_since_fps_emit = 0.0
         
         self._timer = QTimer(self)
         self._timer.setTimerType(Qt.TimerType.PreciseTimer)
@@ -50,13 +56,13 @@ class Clock(QObject):
         self._timer.stop()
         logger.debug("GUI clock stopped.")
     
+    #TODO: Add a way to show FPS average in the GUI
     def _on_tick(self):
         now = time.perf_counter()
 
         self.delta_time = now - self._last_frame
         self._last_frame = now
 
-        # Calculate actual FPS using exponential smoothing
         if self.delta_time > 0:
             instant_fps = 1.0 / self.delta_time
 
@@ -69,11 +75,16 @@ class Clock(QObject):
 
         self.tick.emit(self.delta_time)
 
+        #TODO: make this averaged
+        self.time_since_fps_emit += self.delta_time
+        if self.time_since_fps_emit >= self.fps_update_interval:
+            self.gui_fps_update.emit(self.actual_fps)
+            self.time_since_fps_emit = 0.0
+        
         self._next_frame += self.interval
 
         now = time.perf_counter()
 
-        # If we're late, skip missed deadlines instead of accumulating lag
         if self._next_frame <= now:
             self._next_frame = now + self.interval
 
@@ -82,6 +93,53 @@ class Clock(QObject):
         delay_ms = max(1, round(remaining * 1000))
 
         self._timer.start(delay_ms)
+
+class FPSLabel(QWidget):
+    def __init__(self, clock: Clock, parent=None):
+        super().__init__(parent)
+        self.clock = clock
+        
+        self.fps_label = QLabel("FPS: XX", self)
+        self.fps_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.fps_label.setStyleSheet(
+            "background-color: rgba(0, 0, 0, 160);"
+            "color: #00FF00;"
+            "font-family: monospace;"
+            "font-size: 13px;"
+            "padding: 4px 8px;"
+            "border-radius: 4px;"
+        )
+        self.fps_label.move(10, 10)
+        
+        self.clock.gui_fps_update.connect(self.fps_update)
+        
+    def fps_update(self, fps: float):
+        self.fps_label.setText(f"FPS: {fps:.1f}")
+        self.fps_label.adjustSize()
+        ratio = fps / self.clock.target_fps
+        #TODO: Would like to tune this to specific FPS tracks
+        if ratio >= 0.8:        #48-60FPS
+            color = "#00FF00"
+        elif ratio >= 0.4:      #24-48 FPS
+            color = "#FFD700"
+        else:                   #o-24 FPS (this one was obvious)
+            color = "#FF4444"
+        
+        self.fps_label.setStyleSheet(
+            f"background-color: rgba(0, 0, 0, 160);"
+            f"color: {color};"
+            f"font-family: monospace;"
+            f"font-size: 13px;"
+            f"font-weight: bold;"
+            f"padding: 4px 8px;"
+            f"border-radius: 4px;"
+        )
+    
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        margin = 10
+        x = self.width() - self.fps_label.width() - margin
+        self.fps_label.move(max(margin, x), margin)
 
 class GearImage(QGraphicsPixmapItem):
     def __init__(self, pixmap, clock: Clock, motor: emulator.objects.Motor, parent=None):
