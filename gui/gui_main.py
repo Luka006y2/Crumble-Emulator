@@ -8,6 +8,9 @@ from PySide6.QtCore import QSize, Qt, Signal, QObject
 from enum import Enum, auto
 from dataclasses import dataclass
 from gui.simulation_view import SimulationView
+#import settings
+from gui.settings.settings_manager import SettingsManager      #Won't detect the module for some reason
+from gui.settings.settings_dialogue import SettingsDialogue
 import logging
 
 #TODO: See if I can make filename = pt.LOGS_FILE, works fine otherwise
@@ -51,6 +54,8 @@ class MainWindow(QMainWindow):
         
         self.setWindowTitle("Crumble Emulator")
         
+        self.settings = SettingsManager()
+        
         menu = self.menuBar()
         menu.addSeparator()
         
@@ -62,7 +67,7 @@ class MainWindow(QMainWindow):
         
         self.setStatusBar(QStatusBar(self))
         
-        self.simulation_view = SimulationView(self.emulator_runtime_context)
+        self.simulation_view = SimulationView(self.emulator_runtime_context, self.settings)
         self.simulation_view.status_message.connect(self.statusBar().showMessage)
         self.setCentralWidget(self.simulation_view)
 
@@ -183,7 +188,7 @@ class MainWindow(QMainWindow):
         
     def open_settings(self):
         logger.debug("Action has been triggered: 'open_settings'.")
-        pass
+        SettingsDialogue(self.settings).exec()
     
     def report_bug(self):
         logger.debug("Action has been triggered: 'report_bug'.")

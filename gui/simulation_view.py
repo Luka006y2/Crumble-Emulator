@@ -4,12 +4,13 @@ from PySide6.QtGui import QPixmap, QBrush, QPen
 import miscellaneous.paths as pt
 import emulator.objects as emo
 import emulator.emulator_main
+from gui.settings.settings_manager import SettingsManager
 
 import gui.objects as objects
 
 class SimulationView(QGraphicsView):
     status_message = Signal(str, int)
-    def __init__(self, emulator: emo.RuntimeContextClass, parent=None):
+    def __init__(self, emulator: emo.RuntimeContextClass, settings: SettingsManager, parent=None):
         #TEST:
         self.cable_start_port = None
         self.temp_cable = None
@@ -18,6 +19,7 @@ class SimulationView(QGraphicsView):
         super().__init__(parent)
         
         self.main_emulator = emulator
+        self.settings = settings
         
         self.scene = QGraphicsScene(self)
         self.setScene(self.scene)
@@ -43,9 +45,9 @@ class SimulationView(QGraphicsView):
         self.clock = objects.Clock()
         self.clock.start()
 
-        #Not sure if I'd need to make this a property of the class or just let Python get rid of it once added        
-        self.fps_label = objects.FPSLabel(self.clock, self) 
-        self.fps_label.raise_()
+        self.fps_label = objects.FPSLabel(self.clock, self)
+        self.fps_label.hide()
+        self.settings.show_fps_counter_changed.connect(self.toggle_fps_counter)
         
         #TODO: this would add itself when dragged from the left utils board
         crumble = objects.BoardItem(emulator.board, QPixmap(pt.BOARD_IMAGE))
@@ -219,3 +221,9 @@ class SimulationView(QGraphicsView):
         self.main_emulator.board.disconnect(item.start_port, item.end_port)
         self.scene.removeItem(item)
         self.status_message.emit(f"Succesfully deleted connection between ports {item.start_port.name} and {item.end_port.name}", 5000)
+    
+    def toggle_fps_counter(self, value: bool):
+        if value == True:
+            self.fps_label.show()
+            return
+        self.fps_label.hide()

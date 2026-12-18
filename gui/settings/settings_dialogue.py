@@ -1,0 +1,49 @@
+from PySide6.QtWidgets import QDialog, QVBoxLayout, QTabWidget, QWidget, QFormLayout, QCheckBox, QComboBox, QPushButton, QHBoxLayout, QLabel
+from PySide6.QtCore import Qt
+
+class SettingsDialogue(QDialog):
+    def __init__(self, settings, parent=None):
+        super().__init__(parent)
+        self.settings = settings
+        
+        self.setWindowTitle("Settings")
+        self.setMinimumWidth(450)
+                
+        self.tabs = QTabWidget()
+        self.general_tab = QWidget()
+        self.appearance_tab = QWidget()
+        self.advanced_tab = QWidget()
+        self.tabs.addTab(self.general_tab, "General")
+        self.tabs.addTab(self.appearance_tab, "Appearance")
+        self.tabs.addTab(self.advanced_tab, "Advanced")
+
+        #TODO: create tabs
+        self.create_general_tab()
+        self.create_advanced_tab()
+        
+        exit_button = QPushButton("Close settings")
+        exit_button.clicked.connect(self.accept)
+        
+        button_layout = QHBoxLayout()
+        button_layout.addStretch()
+        button_layout.addWidget(exit_button)
+
+        main_layout = QVBoxLayout(self)
+        main_layout.addWidget(self.tabs)
+        main_layout.addLayout(button_layout)
+    
+    def create_general_tab(self):
+        layout = QFormLayout(self.general_tab)
+        
+        self.remember_size = QCheckBox()
+        self.remember_size.setChecked(self.settings._remember_window_size)
+        self.remember_size.toggled.connect(self.settings.set_remember_window_size)
+        layout.addRow("INOP: Remember window size on exit", self.remember_size)
+    
+    def create_advanced_tab(self):
+        layout = QFormLayout(self.advanced_tab)
+        
+        self.show_fps_counter = QCheckBox()
+        self.show_fps_counter.setChecked(self.settings._show_fps_counter)
+        self.show_fps_counter.toggled.connect(self.settings.set_show_fps_counter)
+        layout.addRow("Show FPS counter", self.show_fps_counter)
