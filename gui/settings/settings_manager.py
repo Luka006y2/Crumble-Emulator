@@ -11,21 +11,22 @@ class SettingsManager(QObject):
         self._theme = self._settings.value("appearance/theme", "system", str)
         self._remember_window_size = self._settings.value("appearance/remember_window_size", True, bool)
         self._show_fps_counter = self._settings.value("advanced/show_fps_counter", False, bool)
-
+        
     @property
     def get_theme(self):
         return self._theme
     
     def set_theme(self, value: str):
-        if value not in ("light", "dark", "system"):
+        lower_value = value.lower()
+        if lower_value not in ("light", "dark", "system"):
             return
         
-        if self._theme == value:
+        if self._theme == lower_value:
             return
 
-        self._theme = value
-        self._settings.setValue("appearance/theme", value)
-        self.theme_changed.emit(value)
+        self._theme = lower_value
+        self._settings.setValue("appearance/theme", lower_value)
+        self.theme_changed.emit(lower_value)
     
     @property
     def get_remember_window_size(self):

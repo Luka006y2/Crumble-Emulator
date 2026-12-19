@@ -17,8 +17,8 @@ class SettingsDialogue(QDialog):
         self.tabs.addTab(self.appearance_tab, "Appearance")
         self.tabs.addTab(self.advanced_tab, "Advanced")
 
-        #TODO: create tabs
         self.create_general_tab()
+        self.create_appearance_tab()
         self.create_advanced_tab()
         
         exit_button = QPushButton("Close settings")
@@ -40,6 +40,17 @@ class SettingsDialogue(QDialog):
         self.remember_size.toggled.connect(self.settings.set_remember_window_size)
         layout.addRow("INOP: Remember window size on exit", self.remember_size)
     
+    def create_appearance_tab(self):
+        layout = QFormLayout(self.appearance_tab)
+        layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint)
+        
+        #NOT WORKING, to fix tomorrow
+        self.theme = QComboBox()
+        self.theme.addItems(["System", "Light", "Dark"])
+        self.theme.setCurrentText(self.settings._theme.capitalize())
+        layout.addRow("Themee", self.theme)
+        self.theme.textActivated.connect(self.settings.set_theme)
+        
     def create_advanced_tab(self):
         layout = QFormLayout(self.advanced_tab)
         

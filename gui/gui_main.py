@@ -55,6 +55,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("Crumble Emulator")
         
         self.settings = SettingsManager()
+        self.settings.theme_changed.connect(self.switch_theme)
         
         menu = self.menuBar()
         menu.addSeparator()
@@ -70,8 +71,7 @@ class MainWindow(QMainWindow):
         self.simulation_view = SimulationView(self.emulator_runtime_context, self.settings)
         self.simulation_view.status_message.connect(self.statusBar().showMessage)
         self.setCentralWidget(self.simulation_view)
-
-
+        
         #TODO: Consider adding status tips
         logger.debug("Menu")
         file_menu = menu.addMenu("&File")
@@ -192,11 +192,20 @@ class MainWindow(QMainWindow):
     
     def report_bug(self):
         logger.debug("Action has been triggered: 'report_bug'.")
-        pass
+        return
     
     def give_feedback(self):
         logger.debug("Action has been triggered: 'give_feedback'.")
-        pass
+        return
+    
+    def switch_theme(self, theme):
+        if theme == "light":
+            QApplication.styleHints().setColorScheme(Qt.ColorScheme.Light)
+        elif theme == "dark":
+            QApplication.styleHints().setColorScheme(Qt.ColorScheme.Dark)
+        else:
+            QApplication.styleHints().setColorScheme(Qt.ColorScheme.Unknown)
+        return
 
 def generate_gui():     #Change later back to main()
     app = QApplication(sys.argv)
