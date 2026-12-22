@@ -22,9 +22,8 @@ class PortType(Flag):
     
     GENERAL_PIN = POWER_NEGATIVE | POWER_POSITIVE | LOGIC
 
-#TODO: Test "Frozen" broke nothing
 #(eq=False): "Don't fix it if it ain't broken"
-@dataclass(eq=False)#(frozen=True)
+@dataclass(eq=False)
 class Port:
     name: str
     type: PortType
@@ -63,6 +62,7 @@ class Motor:
     negative_port: Port | None = None
     state: MotorState | None = None
     number: MotorNumber | None = None
+    required_ports = [positive_port, negative_port]
     
     def get_state(self) -> MotorState:
         return self.state
@@ -70,20 +70,14 @@ class Motor:
     def set_state(self, state: MotorState) -> None:
         self.state = state
     
-    #TODO: connecting M1+ and M2- or vice versa should be invalid
-    #TODO: See if this is still required or should fully transfer logic to the ports
-    def check_valid_connection(self) -> bool:
-        if self.positive_port.type == PortType.MOTOR_POSITIVE and self.negative_port.type == PortType.MOTOR_NEGATIVE:
-            return True
-        return False
-
 @dataclass
 class Servo:
-    positive_port: Port
-    negative_port: Port
-    logic_port: Port
-    servo_type: ServoType
-    state: ServoState
+    positive_port: Port | None = None
+    negative_port: Port | None = None
+    logic_port: Port | None = None
+    servo_type: ServoType | None = None
+    state: ServoState | None = None
+    required_ports = [positive_port, negative_port, logic_port]
     
     def check_valid_connection(self) -> bool:
         if self.positive_port.type == PortType.POWER_POSITIVE and self.negative_port.type == PortType.POWER_NEGATIVE and self.logic_port.type == PortType.GENERAL_PIN:
@@ -98,10 +92,14 @@ class Servo:
 
 @dataclass
 class Sparkle:
-    positive_port: Port
-    negative_port: Port
-    logic_port: Port
-    state: SparkleState
+    positive_port_in: Port | None = None
+    negative_port_in: Port | None = None
+    logic_port_in: Port | None = None
+    positive_port_out: Port | None = None
+    negative_port_out: Port | None = None
+    logic_port_out: Port | None = None
+    state: SparkleState | None = None
+    required_ports = [positive_port_in, negative_port_in, logic_port_in]
     
     def check_valid_connection(self) -> bool:
         if self.positive_port.type == PortType.POWER_POSITIVE and self.negative_port.type == PortType.POWER_NEGATIVE and self.logic_port.type == PortType.GENERAL_PIN and self.logic_port.name == "D":
@@ -212,6 +210,7 @@ class BoardClass:
         self._ports[name] = Port(name, port_type, state)
     
     def connect(self, start_port: Port, end_port: Port) -> bool:
+        print(f"CONNECT: {start_port} -> {end_port}")
         wire = Wire(start_port, end_port)
         if not wire.is_valid:
             return False
@@ -219,6 +218,7 @@ class BoardClass:
         return True
     
     def disconnect(self, start_port: Port, end_port: Port) -> None:
+        print(f"DISCONNECT: {start_port} -> {end_port}")
         wire = Wire(start_port, end_port)
         self._wires.remove(wire)
         
@@ -244,21 +244,6 @@ class RuntimeContextClass:
     _sparkles: dict[int, Sparkle] = field(default_factory=dict)
     
     unwired_components: list[object] = field(default_factory=list)
-
-    # def __post_init__(self):
-    #     #TODO: motor registers on connection, not by default
-    #     self.set_motor(MotorNumber.M1, Motor(
-    #         self.board._ports["BOARD_M1_POSITIVE"],
-    #         self.board._ports["BOARD_M1_NEGATIVE"],
-    #         MotorState(),
-    #         MotorNumber.M1))
-        
-    #     self.set_motor(MotorNumber.M2, Motor(
-    #         self.board._ports["BOARD_M2_POSITIVE"],
-    #         self.board._ports["BOARD_M2_NEGATIVE"],
-    #         MotorState(),
-    #         MotorNumber.M2)
-    #         )
 
     def get_variable_value(self, name: str) -> int:
         """Getter that returns the value of any variable as an integer.
@@ -321,13 +306,22 @@ class RuntimeContextClass:
         if {motor.positive_port, motor.negative_port} == motor_1_pins:
             motor.number = MotorNumber.M1
             self._motors[MotorNumber.M1] = motor
+            print("A")
             return True
         elif {motor.positive_port, motor.negative_port} == motor_2_pins:
             motor.number = MotorNumber.M2
             self._motors[MotorNumber.M2] = motor
+            print("B")
             return True
         
         return False
+    
+    def unregister_motor(self, motor: Motor) -> bool:
+        print(motor.number)
+        if not motor.number in self._motors.keys():
+            return False
+
+        self._motors.pop(motor.number)
 
 #TODO: See if I should evaluate variable here or earlier
     def get_sparkle(self, address: int | Variable, context: RuntimeContextClass):

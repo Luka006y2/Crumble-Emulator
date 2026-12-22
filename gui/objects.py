@@ -56,7 +56,6 @@ class Clock(QObject):
         self._timer.stop()
         logger.debug("GUI clock stopped.")
     
-    #TODO: Add a way to show FPS average in the GUI
     def _on_tick(self):
         now = time.perf_counter()
 
@@ -75,7 +74,6 @@ class Clock(QObject):
 
         self.tick.emit(self.delta_time)
 
-        #TODO: make this averaged
         self.time_since_fps_emit += self.delta_time
         if self.time_since_fps_emit >= self.fps_update_interval:
             self.gui_fps_update.emit(self.actual_fps)
@@ -153,8 +151,6 @@ class GearImage(QGraphicsPixmapItem):
         
         self.angular_speed = 0
         
-        self.clock.tick.connect(self.update_rotation)
-        
         self.angle = 0.0
         
     def update_rotation(self, delta_time):
@@ -185,7 +181,7 @@ class PortItem(QGraphicsEllipseItem):
         self.setPen(QPen(Qt.GlobalColor.red, 3, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
 
 class CableItem(QGraphicsLineItem):
-    def __init__(self, start, end, start_port: emulator.objects.Port, end_port: emulator.objects.Port):
+    def __init__(self, start, end, start_port: PortItem, end_port: PortItem):
         super().__init__(QLineF(start, end))
         self.start_port = start_port
         self.end_port = end_port
@@ -219,17 +215,21 @@ class BoardItem(QGraphicsPixmapItem):
             self.ports[emulator_port] = visual_port
 
 #TODO: Motor could actually add itself onto the scene...
+#TODO: Get self.motor into the runtime_context, reference SAME object
 class MotorItem(QGraphicsPixmapItem):
-    def __init__(self, pixmap, gear_pixmap, scene, clock, parent=None):
+    def __init__(self, pixmap, gear_pixmap, scene, clock: Clock, parent=None):
         super().__init__(pixmap, parent)
         self.gear_pixmap = gear_pixmap
         self.scene = scene
         self.clock = clock
-        self.motor = emulator.objects.Motor()
+        self.motor = emulator.objects.Motor(state=emulator.objects.MotorState(emulator.objects.MotorAction.FORWARD, 50))
+        
+        self.can_run = False
+        
         self.ports = {}
         self.create_ports()
         self.create_gear()
-        #TODO: Make it so every time Motor's speed changes, gear knows and changes too
+        self.clock.tick.connect(self.on_tick)
     PORT_POSITIONS = {
         emulator.objects.Port("MOTOR_POSITIVE", emulator.objects.PortType.MOTOR_POSITIVE, emulator.objects.DigitalState.HI): QPointF(180, 30),
         emulator.objects.Port("MOTOR_NEGATIVE", emulator.objects.PortType.MOTOR_NEGATIVE, emulator.objects.DigitalState.LO): QPointF(180,95),
@@ -246,8 +246,18 @@ class MotorItem(QGraphicsPixmapItem):
         self.gear.setPos(QPointF(330, 180))
         self.scene.addItem(self.gear)
     
+    def on_tick(self, delta_time):
+        #Not sure if this counts as slow, considerate, busy wait
+        if self.can_run:
+            self.gear.update_speed()
+            self.gear.update_rotation(delta_time)
+            return
+        return
+        #TODO: Consider slowing down
+    
     def delete(self):
         self.gear.delete()
         self.scene.removeItem(self.gear)
         self.scene.removeItem(self)
         logger.debug(f"Object deleted: MotorItem ({self})")
+        #TODO: Heard I must disconnect from clock before deleting

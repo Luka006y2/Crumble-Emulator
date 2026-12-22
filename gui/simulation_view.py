@@ -178,7 +178,7 @@ class SimulationView(QGraphicsView):
     def finish_cable(self, end_port):
         #Should fix the try/except, TODO test it actually does
         if not self.temp_cable or not self.start_port: return
-        self.temp_cable.end_port = end_port.port
+        self.temp_cable.end_port = end_port#.port
         self.temp_cable.setPen(QPen(Qt.GlobalColor.black,5,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap))
         
         start_port = self.start_port.port
@@ -194,11 +194,18 @@ class SimulationView(QGraphicsView):
             self.temp_cable.set_end(end)
             self.cable_start_port = None
             self.status_message.emit(f"Succesfully established connection between ports {start_port.name} and {finish_port.name}", 5000)
+            
             #TODO: change value from "motor" to something more general other classes can use
             if finish_port.type == emo.PortType.MOTOR_POSITIVE:
                 end_port.parentItem().motor.positive_port = finish_port
             elif finish_port.type == emo.PortType.MOTOR_NEGATIVE:
                 end_port.parentItem().motor.negative_port = finish_port
+                
+            if end_port.parentItem().motor.positive_port and end_port.parentItem().motor.negative_port:
+                self.main_emulator.resolve_connections()    #If I place it anywhere else, it doesn't work
+                
+                print(self.main_emulator._motors)
+                end_port.parentItem().can_run = True
         else:
             self.scene.removeItem(self.temp_cable)
         
@@ -214,13 +221,17 @@ class SimulationView(QGraphicsView):
         self.start_port = None
     
     def delete_cable(self, item: objects.CableItem):
-        #TODO: Try to fix the problem earlier, not here.
-        #TODO: make the code remove the connection from the pin
+        #TODO: start_port should always be board
         if not item.start_port.type == emo.PortType.GENERAL_PIN:# or not item.start_port.type == emo.PortType.:
             item.start_port, item.end_port = item.end_port, item.start_port
-        self.main_emulator.board.disconnect(item.start_port, item.end_port)
+        self.main_emulator.board.disconnect(item.start_port.port, item.end_port)
+        item.start_port.parentItem().can_run = False
+        #TODO: Try to get this two-line logic onto the emulator folder
+        item.start_port.parentItem().motor.positive_port = None
+        item.start_port.parentItem().motor.negative_port = None
+        
         self.scene.removeItem(item)
-        self.status_message.emit(f"Succesfully deleted connection between ports {item.start_port.name} and {item.end_port.name}", 5000)
+        self.status_message.emit(f"Succesfully deleted connection between ports {item.start_port.port.name} and {item.end_port.name}", 5000)
     
     def toggle_fps_counter(self, value: bool):
         if value == True:
