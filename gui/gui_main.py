@@ -1,3 +1,14 @@
+# This file is part of Crumble Emulator.
+
+# Crumble Emulator is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License
+# as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+# Crumble Emulator is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied 
+# warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+# You should have received a copy of the GNU General Public License along with Foobar. If not, see
+# <https://www.gnu.org/licenses/>. 
+
 import emulator.file_select as fs
 import sys
 from PySide6.QtWidgets import (QMainWindow, QApplication, QWidget, QPushButton, QVBoxLayout, QCheckBox, QStatusBar,
@@ -67,6 +78,7 @@ class MainWindow(QMainWindow):
         toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
         
         self.setStatusBar(QStatusBar(self))
+        self.statusBar().showMessage("CRUMBLE EMULATOR - Copyright (C) 2026 Alexandro Luka Scorosanu López", 0)
         
         self.simulation_view = SimulationView(self.emulator_runtime_context, self.settings)
         self.simulation_view.status_message.connect(self.statusBar().showMessage)
@@ -118,21 +130,25 @@ class MainWindow(QMainWindow):
         view_menu.addAction(minimized_action)
         view_menu.addAction(windowed_action)
         
+        settings_menu = menu.addMenu("&Settings")
         settings_action = QAction("Settings", self)
         settings_action.triggered.connect(self.open_settings)
         settings_action.setStatusTip("Open Crumble Emulator settings")
         settings_action.setShortcut(QKeySequence("Ctrl+,"))#+"))
-        settings_menu = menu.addMenu("&Settings")
+        about_action = QAction("About", self)
+        about_action.triggered.connect(self.open_about)
+        about_action.setStatusTip("Information about the software")
+        #about_action.setShortcut()
         settings_menu.addAction(settings_action)
         
         #BREAKPOINT: Add keyboard shortcut
+        help_menu = menu.addMenu("&Help")
         bug_action = QAction("Report Bug", self)
         bug_action.triggered.connect(self.report_bug)
         bug_action.setStatusTip("Report a bug to the developer!")
         feedback_action = QAction("Feedback", self)
         feedback_action.triggered.connect(self.give_feedback)
         feedback_action.setStatusTip("Give feedback about Crumble Emulator")
-        help_menu = menu.addMenu("&Help")
         help_menu.addAction(bug_action)
         help_menu.addAction(feedback_action)
         #BREAKPOINT: See how I can make this be in the right side of the menu, not with other actions
@@ -189,6 +205,10 @@ class MainWindow(QMainWindow):
     def open_settings(self):
         logger.debug("Action has been triggered: 'open_settings'.")
         SettingsDialogue(self.settings).exec()
+    
+    def open_about(self):
+        logger.debug("Action has been triggered: 'open_about'.")
+        return
     
     def report_bug(self):
         logger.debug("Action has been triggered: 'report_bug'.")

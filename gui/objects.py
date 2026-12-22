@@ -1,4 +1,15 @@
-from PySide6.QtWidgets import QGraphicsPixmapItem, QGraphicsEllipseItem, QGraphicsLineItem, QWidget, QLabel
+# This file is part of Crumble Emulator.
+
+# Crumble Emulator is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License
+# as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+# Crumble Emulator is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied 
+# warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+# You should have received a copy of the GNU General Public License along with Foobar. If not, see
+# <https://www.gnu.org/licenses/>. 
+
+from PySide6.QtWidgets import QGraphicsPixmapItem, QGraphicsEllipseItem, QGraphicsLineItem, QWidget, QLabel, QDialog
 from PySide6.QtGui import QPen, QBrush, QColor, QPainterPath      #BREAKPOINT: Deletion pending once debugging is ended
 from PySide6.QtCore import Qt, QPointF, QRectF, QLineF, QSizeF, QTimer, QObject, Signal
 import emulator.objects
@@ -9,8 +20,6 @@ import logging
 logger = logging.getLogger("[GUI_OBJECTS]")
 logging.basicConfig(filename="logs.log", encoding='UTF-8', level=logging.DEBUG, format='[%(levelname)s] %(name)s @ %(asctime)s: %(message)s')
 
-
-#TODO: Not sure if I should make this here, in simulation_view or in gui_main
 class Clock(QObject):
     tick = Signal(float)
     gui_fps_update = Signal(float)
@@ -138,6 +147,9 @@ class FPSLabel(QWidget):
         margin = 10
         x = self.width() - self.fps_label.width() - margin
         self.fps_label.move(max(margin, x), margin)
+
+class AboutDialogue(QDialog):
+    def __init__(self, parent=None): pass
 
 class GearImage(QGraphicsPixmapItem):
     def __init__(self, pixmap, clock: Clock, motor: emulator.objects.Motor, parent=None):
