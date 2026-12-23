@@ -9,13 +9,14 @@
 # You should have received a copy of the GNU General Public License along with Crumble Emulator. If not, see
 # <https://www.gnu.org/licenses/>. 
 
-from PySide6.QtWidgets import QGraphicsPixmapItem, QGraphicsEllipseItem, QGraphicsLineItem, QWidget, QLabel, QDialog
-from PySide6.QtGui import QPen, QBrush, QColor, QPainterPath      #BREAKPOINT: Deletion pending once debugging is ended
+from PySide6.QtWidgets import QGraphicsPixmapItem, QGraphicsEllipseItem, QGraphicsLineItem, QWidget, QLabel, QDialog, QTabWidget, QFormLayout, QHBoxLayout, QPushButton, QApplication, QVBoxLayout, QTextBrowser
+from PySide6.QtGui import QPen, QBrush, QColor, QPainterPath, QTextOption      #BREAKPOINT: Deletion pending once debugging is ended
 from PySide6.QtCore import Qt, QPointF, QRectF, QLineF, QSizeF, QTimer, QObject, Signal
 import emulator.objects
 from abc import ABC
 import time
 import logging
+import miscellaneous.paths
 
 logger = logging.getLogger("[GUI_OBJECTS]")
 logging.basicConfig(filename="logs.log", encoding='UTF-8', level=logging.DEBUG, format='[%(levelname)s] %(name)s @ %(asctime)s: %(message)s')
@@ -46,8 +47,6 @@ class Clock(QObject):
         self._timer.setSingleShot(True)
         self._timer.timeout.connect(self._on_tick)
         
-        logger.debug("GUI clock __init__ completed.")
-    
     def start(self):
         if self._timer.isActive():
             return
@@ -149,8 +148,99 @@ class FPSLabel(QWidget):
         self.fps_label.move(max(margin, x), margin)
 
 class AboutDialogue(QDialog):
-    def __init__(self, parent=None): pass
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("About Crumble Emulator")
+        self.setMinimumWidth(450)
+        
+        self.tabs = QTabWidget()
+        self.about_tab = QWidget()
+        self.credits_tab = QWidget()
+        
+        self.tabs.addTab(self.about_tab, "About")
+        self.tabs.addTab(self.credits_tab, "Credits")
+        
+        self.create_about_tab()
+        self.create_credits_tab()
+        
+        exit_button = QPushButton("Close")
+        exit_button.clicked.connect(self.accept)
+                
+        button_layout = QHBoxLayout()
+        button_layout.addStretch()
+        button_layout.addWidget(exit_button)
+        
+        main_layout = QVBoxLayout(self)
+        main_layout.addWidget(self.tabs)
+        main_layout.addLayout(button_layout)
+        
+    def create_about_tab(self):
+            layout = QFormLayout(self.about_tab)
+            button_layout = QHBoxLayout()
+            
+            self.info_label = QLabel(
+                "<h2>Crumble Emulator</h2>"
+                "<h4>Version X.X.X-alpha - Created and developed by Alexandro Luka Scorosanu López</h4>"
+                "<p>Copyright (C) 2026 Alexandro Luka Scorosanu López<br>"
+                "Licensed under the <b>GNU General Public License v3.0 (GPLv3)</b>.</p>"
+                "<p>Source code, midnight commits and coding time:<br>"
+                "   - <a href='https://github.com/Luka006y2/Crumble-Emulator'>Github</a><br>"
+                "   - <a href='https://hackatime.hackclub.com/@luka006y2/project/GUI_Version'>Hackatime</a></p>"
+                "<p><small>Built with Python (PSF License) and PySide6 / Qt (LGPLv3 / GPLv3).<br>"
+                "Crumble Emulator is a third-party tool developed independently. It is <b>not supported by, maintained by,<br>"
+                "sponsored by, endorsed by, or affiliated with Redfern Electronics, or any of its subsidiaries or affiliates.</b><br>"
+                "The official Redfern Electronics website may be found <a href='https://redfernelectronics.co.uk/'>here</a>. Any issues or support requests should<br>"
+                "be directed via this project's GitHub repository rather than Redfern Electronics.</small></p>"
+            )
+            self.info_label.setOpenExternalLinks(True)
+            self.show_my_license = QPushButton("Crumble Emulator License")
+            self.show_my_license.pressed.connect(self.show_license)
+            self.show_qt_license = QPushButton("Qt License")
+            self.show_qt_license.pressed.connect(QApplication.aboutQt)
+            button_layout.addWidget(self.show_my_license)
+            button_layout.addWidget(self.show_qt_license)
+            layout.addRow(self.info_label)
+            layout.addRow(button_layout)
+        
+    def show_license(self):
+        dialogue = QDialog(self)
+        dialogue.setWindowTitle("GNU General Public License version 3 (GNU GPLv3)")
+        dialogue.resize(600, 450)
+            
+        box = QVBoxLayout(dialogue)
+            
+        viewer = QTextBrowser()     #Qt has indeed got everything!
+        centered_text = QTextOption()
+        centered_text.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        viewer.document().setDefaultTextOption(centered_text)
+        viewer.setPlainText(miscellaneous.paths.LICENSE.read_text(encoding='UTF-8'))
+        box.addWidget(viewer)
+            
+        exit_button = QPushButton("Close license")
+        exit_button.clicked.connect(dialogue.accept)
+        box.addWidget(exit_button)
+        dialogue.exec()
 
+    def create_credits_tab(self):
+        layout = QFormLayout(self.credits_tab)
+        
+        self.credits_label = QLabel(
+            "<h2>Authors and redits</h2>"
+            "<b>Developer:</b><br>"
+            "- Alexandro Luka Scorosanu López, 'Luka006y2'<br>"
+            "<b>Testers:</b><br>"
+            "- None<br>"
+            "<b>Image sources:</b><br>"
+            "- Crumble Board: <i><a href='https://redfernelectronics.co.uk/crumble/'>https://redfernelectronics.co.uk/crumble/</a></i><br>"
+            "- Motor: <i><a href='https://projects.raspberrypi.org/en/projects/getting-started-crumble/8'>https://projects.raspberrypi.org/en/projects/getting-started-crumble/8</a></i><br>"
+            "- Motor's gear: <i>Designed by Magnific, <a href='https://www.magnific.com'>https://www.magnific.com</a></i><br>"
+            "<b>Special thanks:</b><br>"
+            "- None<br>"
+        )
+        
+        self.credits_label.setOpenExternalLinks(True)
+        layout.addRow(self.credits_label)
+        
 class GearImage(QGraphicsPixmapItem):
     def __init__(self, pixmap, clock: Clock, motor: emulator.objects.Motor, parent=None):
         super().__init__(pixmap, parent)

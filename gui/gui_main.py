@@ -22,6 +22,7 @@ from gui.simulation_view import SimulationView
 #import settings
 from gui.settings.settings_manager import SettingsManager      #Won't detect the module for some reason
 from gui.settings.settings_dialogue import SettingsDialogue
+from gui.objects import AboutDialogue
 import logging
 
 #TODO: See if I can make filename = pt.LOGS_FILE, works fine otherwise
@@ -138,7 +139,8 @@ class MainWindow(QMainWindow):
         about_action = QAction("About", self)
         about_action.triggered.connect(self.open_about)
         about_action.setStatusTip("Information about the software")
-        #about_action.setShortcut()
+        about_action.setShortcut(QKeySequence("Shift+F1"))
+        settings_menu.addAction(about_action)
         settings_menu.addAction(settings_action)
         
         #BREAKPOINT: Add keyboard shortcut
@@ -208,7 +210,7 @@ class MainWindow(QMainWindow):
     
     def open_about(self):
         logger.debug("Action has been triggered: 'open_about'.")
-        return
+        AboutDialogue().exec()
     
     def report_bug(self):
         logger.debug("Action has been triggered: 'report_bug'.")
