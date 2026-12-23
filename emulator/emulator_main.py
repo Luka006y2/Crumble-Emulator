@@ -13,11 +13,11 @@ import emulator.file_process as fp
 import emulator.objects as objects
 #from objects import runtime_init, Statement
 import logging
+from miscellaneous.paths import LOGS_FILE
 
 #TODO: See if I can make filename = pt.LOGS_FILE, works fine otherwise
 logger = logging.getLogger("[EMULATOR_MAIN]")
-logging.basicConfig(filename="logs.log", encoding='UTF-8', level=logging.DEBUG, format='[%(levelname)s] %(name)s @ %(asctime)s: %(message)s')
-logger.debug("TEST")
+logging.basicConfig(filename=LOGS_FILE, encoding='UTF-8', level=logging.DEBUG, format='[%(levelname)s] %(name)s @ %(asctime)s: %(message)s')
 #global paths_module
 
 #BREAKPOINT: Pending test for all Crumble blocks

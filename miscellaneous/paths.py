@@ -23,7 +23,16 @@ EMULATOR_DIR = PROJECT_DIR / "emulator"
 GUI_DIR = PROJECT_DIR / "gui"
 ASSETS_DIR = GUI_DIR / "assets"
 IMAGES_DIR = ASSETS_DIR / "images"
+SETTINGS_DIR = GUI_DIR / "settings"
 MISCELLANEOUS_DIR = PROJECT_DIR / "miscellaneous"
+TESTS_DIR = PROJECT_DIR / "tests"   #TODO: Remove at some point
+
+ROOT_INIT = PROJECT_DIR / "__init__.py"
+ROOT_PYCACHE = PROJECT_DIR / "__pycache__"
+GITIGNORE = PROJECT_DIR / ".gitignore"
+LICENSE = PROJECT_DIR/ "COPYING"
+ROOT_MAIN = PROJECT_DIR / "main.py"
+VSCODE_CONFIG = PROJECT_DIR / ".vscode"     #TODO: Remove at some point
 
 # PROGRAMS_DIR = PROJECT_DIR / "programs"
 EMULATOR_PYCACHE = EMULATOR_DIR / "__pycache__"
@@ -40,14 +49,19 @@ GUI_MAIN = GUI_DIR / "gui_main.py"
 GUI_OBJECTS = GUI_DIR / "objects.py"
 GUI_SIMULATION_VIEW = GUI_DIR / "simulation_view.py"
 
-MISC_PYCACHE = MISCELLANEOUS_DIR / "__pycache__"
-MISC_INIT = MISCELLANEOUS_DIR / "__init__.py"
-LOGS_FILE = MISCELLANEOUS_DIR / "logs.log"
-PATHS_FILE = MISCELLANEOUS_DIR / "paths.py"
-VALIDATION_SVC = MISCELLANEOUS_DIR / "validation.py"
-
 BOARD_IMAGE = IMAGES_DIR / "crumble_board_temp.png"
 MOTOR_IMAGE = IMAGES_DIR / "crumble_motor_temp.png"
 RED_CABLE_HEAD_IMAGE = IMAGES_DIR / "crumble_red_cable_head_temp.png"
 BLACK_CABLE_HEAD_IMAGE = IMAGES_DIR / "crumble_black_cable_head_temp.png"
 GEAR_IMAGE = IMAGES_DIR / "gear.jpg"
+
+SETTINGS_PYCACHE = SETTINGS_DIR / "__pycache__"
+SETTINGS_INIT = SETTINGS_DIR / "__init__.py"
+SETTINGS_DIALOGUE = SETTINGS_DIR / "settings_dialogue.py"
+SETTINGS_MANAGER = SETTINGS_DIR / "settings_manager.py"
+
+MISC_PYCACHE = MISCELLANEOUS_DIR / "__pycache__"
+MISC_INIT = MISCELLANEOUS_DIR / "__init__.py"
+LOGS_FILE = MISCELLANEOUS_DIR / "logs.log"
+PATHS_FILE = MISCELLANEOUS_DIR / "paths.py"
+VALIDATION_SVC = MISCELLANEOUS_DIR / "validation.py"

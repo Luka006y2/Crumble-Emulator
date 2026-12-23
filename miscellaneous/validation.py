@@ -42,28 +42,39 @@ def validate_os() -> None:
         
 #TODO: Can probably refactor validations and make the code more compact
 #Rework whole exception messaging for all functions, evaluate whether to keep alongside logger
-def validate_directories() -> None:
-    directories = [
+#TODO: Raise warning if more directories than expected
+def validate_root_dir() -> None:
+    required_assets = [
         EMULATOR_DIR,
         GUI_DIR,
-        ASSETS_DIR,
-        IMAGES_DIR,
         MISCELLANEOUS_DIR,
+        GITIGNORE,
+        LICENSE,
+        ROOT_MAIN,
+    ]
+    
+    optional_assets = [
+        ROOT_PYCACHE,
+        VSCODE_CONFIG,
+        TESTS_DIR,
+        ROOT_INIT
     ]
 
-    for directory in directories:
-        if not directory.exists():
-            logger.critical(f"Required directory was not found: '{directory}'.")
+    for asset in required_assets:
+        if not asset.exists():
+            logger.critical(f"Required asset was not found: '{asset}'.")
             raise FileNotFoundError(
-                f"Required directory does not exist: '{directory}'."
+                f"Required directory does not exist: '{asset}'."
             )
 
-        if not directory.is_dir():
-            raise NotADirectoryError(
-                f"Expected a directory, but found something else: '{directory}'."
-            )
-        logger.debug(f"Verification completed for directory: '{directory}'.")
-    logger.info("Directory validation completed.")
+        logger.debug(f"Verification completed for asset: '{asset}'.")
+    
+    for asset in optional_assets:
+        if not asset.exists():
+            logger.warning(f"Optional asset was not found and will attempt to regenerate: '{asset}'.")
+        logger.debug(f"Verification completed for asset: '{asset}'")
+        
+    logger.info(f"Root directory validation completed ('{PROJECT_DIR}').")
 
 def validate_emulator_assets() -> None:
     required_assets = [
@@ -79,7 +90,7 @@ def validate_emulator_assets() -> None:
         EMULATOR_INIT,
     ]
     
-    file_count = len(os.listdir(IMAGES_DIR))
+    file_count = len(os.listdir(EMULATOR_DIR))
     if file_count > (len(required_assets) + len(optional_assets)):
         logger.warning(f"Found {file_count - (len(required_assets) + len(optional_assets))} unexpected file(s) within directory '{EMULATOR_DIR}'.")
         logger.debug(f"Amount of files found: {file_count}")
@@ -103,6 +114,8 @@ def validate_gui_assets() -> None:
         GUI_MAIN,
         GUI_OBJECTS,
         GUI_SIMULATION_VIEW,
+        ASSETS_DIR,
+        SETTINGS_DIR,
     ]
     
     optional_assets = [
@@ -110,7 +123,7 @@ def validate_gui_assets() -> None:
         GUI_INIT,
     ]
     
-    file_count = len(os.listdir(IMAGES_DIR))
+    file_count = len(os.listdir(GUI_DIR))
     if file_count > (len(required_assets) + len(optional_assets) + 1):      #+1 for assets DIR
         logger.warning(f"Found {file_count - (len(required_assets) + len(optional_assets) + 1)} unexpected file(s) within directory '{GUI_DIR}'.")
         logger.debug(f"Amount of files found: {file_count}")
@@ -157,6 +170,36 @@ def validate_image_assets() -> None:
     
     logger.info(f"Asset validation completed within directory: '{IMAGES_DIR}'.")
 
+def validate_settings_assets() -> None:
+    required_assets = [
+        SETTINGS_DIALOGUE,
+        SETTINGS_MANAGER,
+    ]
+    
+    optional_assets = [
+        SETTINGS_INIT,
+        SETTINGS_PYCACHE,
+    ]
+    
+    file_count = len(os.listdir(SETTINGS_DIR))
+    if file_count > len(required_assets) + len(optional_assets):
+        logger.warning(f"Found {file_count - (len(required_assets) + len(optional_assets))} unexpected file(s) within directory '{IMAGES_DIR}'.")
+        logger.debug(f"Amount of files found: {file_count}")
+        logger.debug(f"Amount of expected files: {len(required_assets)}")
+    
+    for asset in required_assets:
+        if not asset.exists():
+            logger.critical(f"Required asset was not found: '{asset}'.")
+            raise FileNotFoundError
+        logger.debug(f"Verification completed for asset: '{asset}'")
+    
+    for asset in optional_assets:
+        if not asset.exists():
+            logger.warning(f"Optional asset was not found and will attempt to regenerate: '{asset}'.")
+        logger.debug(f"Verification completed for asset: '{asset}'")
+    
+    logger.info(f"Asset validation completed within directory: '{SETTINGS_DIR}'.")
+
 def validate_miscellaneous_assets() -> None:
     required_assets = [
         PATHS_FILE,
@@ -191,7 +234,7 @@ def validate_miscellaneous_assets() -> None:
 #TODO: A critical missing file doesn't immediately stop everything: instead, everything is checked (for other missing files), THEN stopped
 def validate() -> None:
     validate_os()
-    validate_directories()
+    validate_root_dir()
     validate_emulator_assets()
     validate_gui_assets()
     validate_image_assets()
