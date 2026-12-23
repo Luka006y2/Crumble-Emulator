@@ -193,14 +193,47 @@ class AboutDialogue(QDialog):
                 "be directed via this project's GitHub repository rather than Redfern Electronics.</small></p>"
             )
             self.info_label.setOpenExternalLinks(True)
+            self.appropriate_legal_notices = QPushButton("Appropriate Legal Notices")
+            self.appropriate_legal_notices.pressed.connect(self.show_appropriate_legal_notices)
             self.show_my_license = QPushButton("Crumble Emulator License")
             self.show_my_license.pressed.connect(self.show_license)
             self.show_qt_license = QPushButton("Qt License")
             self.show_qt_license.pressed.connect(QApplication.aboutQt)
+            button_layout.addWidget(self.appropriate_legal_notices)
             button_layout.addWidget(self.show_my_license)
             button_layout.addWidget(self.show_qt_license)
             layout.addRow(self.info_label)
             layout.addRow(button_layout)
+    
+    def show_appropriate_legal_notices(self):
+        dialogue = QDialog(self)
+        dialogue.setWindowTitle("Appropriate Legal Notices")
+        dialogue.resize(600, 450)
+        
+        viewer = QTextBrowser()
+        viewer.setHtml(
+            "<h4>Warranty:</h4>"
+            "THERE IS NO WARRANTY FOR THE PROGRAM, TO THE EXTENT PERMITTED BY APPLICABLE LAW. EXCEPT WHEN OTHERWISE STATED IN "
+            "WRITING THE COPYRIGHT HOLDERS AND/OR OTHER PARTIES PROVIDE THE PROGRAM “AS IS” WITHOUT WARRANTY OF ANY KIND, "
+            "EITHER EXPRESSED OR IMPLIED, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS "
+            "FOR A PARTICULAR PURPOSE. THE ENTIRE RISK AS TO THE QUALITY AND PERFORMANCE OF THE PROGRAM IS WITH YOU. SHOULD "
+            "THE PROGRAM PROVE DEFECTIVE, YOU ASSUME THE COST OF ALL NECESSARY SERVICING, REPAIR OR CORRECTION.<br>"
+            "<h4>Liability:</h4>"
+            "IN NO EVENT UNLESS REQUIRED BY APPLICABLE LAW OR AGREED TO IN WRITING WILL ANY COPYRIGHT HOLDER, OR ANY OTHER "
+            "PARTY WHO MODIFIES AND/OR CONVEYS THE PROGRAM AS PERMITTED ABOVE, BE LIABLE TO YOU FOR DAMAGES, INCLUDING ANY "
+            "GENERAL, SPECIAL, INCIDENTAL OR CONSEQUENTIAL DAMAGES ARISING OUT OF THE USE OR INABILITY TO USE THE PROGRAM "
+            "(INCLUDING BUT NOT LIMITED TO LOSS OF DATA OR DATA BEING RENDERED INACCURATE OR LOSSES SUSTAINED BY YOU OR THIRD "
+            "PARTIES OR A FAILURE OF THE PROGRAM TO OPERATE WITH ANY OTHER PROGRAMS), EVEN IF SUCH HOLDER OR OTHER PARTY HAS "
+            "BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES."
+        )
+        
+        box = QVBoxLayout(dialogue)
+        box.addWidget(viewer)
+        
+        exit_button = QPushButton("Close")
+        exit_button.clicked.connect(dialogue.accept)
+        box.addWidget(exit_button)
+        dialogue.exec()
         
     def show_license(self):
         dialogue = QDialog(self)
@@ -215,8 +248,8 @@ class AboutDialogue(QDialog):
         viewer.document().setDefaultTextOption(centered_text)
         viewer.setPlainText(miscellaneous.paths.LICENSE.read_text(encoding='UTF-8'))
         box.addWidget(viewer)
-            
-        exit_button = QPushButton("Close license")
+        
+        exit_button = QPushButton("Close")
         exit_button.clicked.connect(dialogue.accept)
         box.addWidget(exit_button)
         dialogue.exec()
