@@ -9,25 +9,24 @@
 # You should have received a copy of the GNU General Public License along with Crumble Emulator. If not, see
 # <https://www.gnu.org/licenses/>. 
 
-import emulator.file_select as fs
-import sys
-from PySide6.QtWidgets import (QMainWindow, QApplication, QWidget, QPushButton, QVBoxLayout, QCheckBox, QStatusBar,
-                               QToolBar, QLabel, QGraphicsScene, QGraphicsView, QSizePolicy)
-
-from PySide6.QtGui import QAction, QIcon, QKeySequence
-from PySide6.QtCore import QSize, Qt, Signal, QObject
 from enum import Enum, auto
-from dataclasses import dataclass
-from gui.simulation_view import SimulationView
-#import settings
-from gui.settings.settings_manager import SettingsManager      #Won't detect the module for some reason
-from gui.settings.settings_dialogue import SettingsDialogue
-from gui.objects import AboutDialogue
 import logging
+import sys
 
-#TODO: See if I can make filename = pt.LOGS_FILE, works fine otherwise
+from PySide6.QtWidgets import QMainWindow, QApplication, QStatusBar, QToolBar
+from PySide6.QtGui import QAction, QKeySequence, QDesktopServices
+from PySide6.QtCore import Qt, Signal, QObject, QUrl
+
+import emulator.file_select as fs
+from gui.simulation_view import SimulationView
+from gui.settings.settings_manager import SettingsManager
+from gui.settings.settings_dialogue import SettingsDialogue
+from gui.objects import AboutDialogue, BugReportDialogue
+from miscellaneous.paths import LOGS_FILE
+
+
 logger = logging.getLogger("[GUI_MAIN]")
-logging.basicConfig(filename="logs.log", encoding='UTF-8', level=logging.DEBUG, format='[%(levelname)s] %(name)s @ %(asctime)s: %(message)s')
+logging.basicConfig(filename=LOGS_FILE, encoding='UTF-8', level=logging.DEBUG, format='[%(levelname)s] %(name)s @ %(asctime)s: %(message)s')
 
 class EmulatorState(Enum):
     NO_FILE = auto()
@@ -85,16 +84,15 @@ class MainWindow(QMainWindow):
         self.simulation_view.status_message.connect(self.statusBar().showMessage)
         self.setCentralWidget(self.simulation_view)
         
-        #TODO: Consider adding status tips
         logger.debug("Menu")
         file_menu = menu.addMenu("&File")
         open_action = QAction("Open", self)
         open_action.triggered.connect(self.open_file)
         open_action.setStatusTip("Open new Crumble file")
-        open_action.setShortcut(QKeySequence.StandardKey.Open)#("Ctrl+o"))
+        open_action.setShortcut(QKeySequence.StandardKey.Open)
         file_menu.addAction(open_action)
         
-        #BREAKPOINT: Add keyboard shortcuts for these
+        #TODO: Add keyboard shortcuts for these
         start_emulator_action = QAction("Start Emulator", self)
         start_emulator_action.triggered.connect(self.emulator_start)
         start_emulator_action.setStatusTip("Run Crumble code in the emulator")
@@ -108,22 +106,19 @@ class MainWindow(QMainWindow):
         view_menu = menu.addMenu("&View")
         zoom_in_action = QAction("Zoom In", self)
         zoom_in_action.triggered.connect(self.zoom_in)
-        zoom_in_action.setShortcut(QKeySequence.StandardKey.ZoomIn)#("Ctrl++"))
+        zoom_in_action.setShortcut(QKeySequence.StandardKey.ZoomIn)
         zoom_out_action = QAction("Zoom Out", self)
         zoom_out_action.triggered.connect(self.zoom_out)
-        zoom_out_action.setShortcut(QKeySequence.StandardKey.ZoomOut)#("Ctrl+-"))
+        zoom_out_action.setShortcut(QKeySequence.StandardKey.ZoomOut)
         fullscreen_action = QAction("Set Fullscreen", self)
         fullscreen_action.triggered.connect(self.fullscreen)
         fullscreen_action.setShortcut(QKeySequence.StandardKey.FullScreen)
         maximized_action = QAction("Set Maximized", self)
         maximized_action.triggered.connect(self.maximize)
-        #maximized_action.setShortcut(QKeySequence.StandardKey.)
         minimized_action = QAction("Set Minimized", self)
         minimized_action.triggered.connect(self.minimize)
-        #minimized_action.setShortcut(QKeySequence.StandardKey.)
         windowed_action = QAction("Set Windowed", self)
         windowed_action.triggered.connect(self.windowed)
-        #windowed_action.setShortcut(QKeySequence.StandardKey.)
         view_menu.addAction(zoom_in_action)
         view_menu.addAction(zoom_out_action)
         view_menu.addAction(fullscreen_action)
@@ -135,7 +130,7 @@ class MainWindow(QMainWindow):
         settings_action = QAction("Settings", self)
         settings_action.triggered.connect(self.open_settings)
         settings_action.setStatusTip("Open Crumble Emulator settings")
-        settings_action.setShortcut(QKeySequence("Ctrl+,"))#+"))
+        settings_action.setShortcut(QKeySequence("Ctrl+,"))
         about_action = QAction("About", self)
         about_action.triggered.connect(self.open_about)
         about_action.setStatusTip("Information about the software")
@@ -143,7 +138,6 @@ class MainWindow(QMainWindow):
         settings_menu.addAction(about_action)
         settings_menu.addAction(settings_action)
         
-        #BREAKPOINT: Add keyboard shortcut
         help_menu = menu.addMenu("&Help")
         bug_action = QAction("Report Bug", self)
         bug_action.triggered.connect(self.report_bug)
@@ -153,7 +147,7 @@ class MainWindow(QMainWindow):
         feedback_action.setStatusTip("Give feedback about Crumble Emulator")
         help_menu.addAction(bug_action)
         help_menu.addAction(feedback_action)
-        #BREAKPOINT: See how I can make this be in the right side of the menu, not with other actions
+        #TODO: See how I can make this be in the right side of the menu, not with other actions
 
     file_selected = Signal(str)
     
@@ -214,7 +208,7 @@ class MainWindow(QMainWindow):
     
     def report_bug(self):
         logger.debug("Action has been triggered: 'report_bug'.")
-        return
+        BugReportDialogue().exec()
     
     def give_feedback(self):
         logger.debug("Action has been triggered: 'give_feedback'.")
@@ -237,7 +231,6 @@ def generate_gui():     #Change later back to main()
     return window
 
 if __name__ == "__main__":
-    #Find out why sys.argv is better here (if better)
     app = QApplication(sys.argv)
     window = MainWindow()
     window.showMaximized()

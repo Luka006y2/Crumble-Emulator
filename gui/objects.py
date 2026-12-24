@@ -9,13 +9,13 @@
 # You should have received a copy of the GNU General Public License along with Crumble Emulator. If not, see
 # <https://www.gnu.org/licenses/>. 
 
-from PySide6.QtWidgets import QGraphicsPixmapItem, QGraphicsEllipseItem, QGraphicsLineItem, QWidget, QLabel, QDialog, QTabWidget, QFormLayout, QHBoxLayout, QPushButton, QApplication, QVBoxLayout, QTextBrowser
-from PySide6.QtGui import QPen, QBrush, QColor, QPainterPath, QTextOption      #BREAKPOINT: Deletion pending once debugging is ended
-from PySide6.QtCore import Qt, QPointF, QRectF, QLineF, QSizeF, QTimer, QObject, Signal
-import emulator.objects
-from abc import ABC
-import time
 import logging
+import time
+from PySide6.QtWidgets import QGraphicsPixmapItem, QGraphicsEllipseItem, QGraphicsLineItem, QWidget, QLabel, QDialog, QTabWidget, QFormLayout, QHBoxLayout, QPushButton, QApplication, QVBoxLayout, QTextBrowser
+from PySide6.QtGui import QPen, QBrush, QColor, QPainterPath, QTextOption, QDesktopServices      #BREAKPOINT: Deletion pending once debugging is ended
+from PySide6.QtCore import Qt, QPointF, QRectF, QLineF, QSizeF, QTimer, QObject, Signal, QUrl
+from urllib.parse import urlencode
+import emulator.objects
 import miscellaneous.paths
 
 logger = logging.getLogger("[GUI_OBJECTS]")
@@ -273,6 +273,41 @@ class AboutDialogue(QDialog):
         
         self.credits_label.setOpenExternalLinks(True)
         layout.addRow(self.credits_label)
+
+class BugReportDialogue(QDialog):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Bug Report - Crumble Emulator")
+        self.resize(600, 350)
+        
+        main_layout = QVBoxLayout(self)
+        
+        viewer = QTextBrowser()
+        viewer.setOpenExternalLinks(True)
+        viewer.setHtml("<h2>Bug Report</h2>"
+                    "<p>Thanks for helping improve Crumble Emulator! As of right now, you can submit a bug report in two ways:</p>"
+                    "<p>1. <b>Using the Quick Report Form</b>. Best suited for quick reporting and those unfamiliar with GitHub.<br>"
+                    "2. <b>Opening a GitHub issue on our repository <i>(requires free GitHub account)</i></b>. Best suited for detailed reports that get directly sent to us. By submitting directly on GitHub, you help us track and fix issues faster.</p>"
+                    "<p><b>Regardless of the chosen option, we will try our best to keep you updated with the status of your report.</b></p>"
+                    "<p><small>Issues may be organized by severity and not submission order. Submitting an issue does not guarantee developer action. Your form of contact, GitHub handle or email, will be kept as long as your issue is open within our repository. By reporting an issue you may be added to Crumble Emulator's credits by GitHub handle or preferred name (never email). You may request a copy of your data or a modification of the credits (if applicable) by sending an email to <a href='mailto:crumbleemulator@gmail.com'>crumbleemulator@gmail.com</a>"
+        )
+        
+        main_layout.addWidget(viewer)
+
+        report_form_button = QPushButton("Quick Report Form")
+        report_form_button.clicked.connect(lambda: QDesktopServices.openUrl(QUrl("https://google.com")))
+        github_issue_button = QPushButton("Create GitHub issue")
+        github_issue_button.clicked.connect(lambda: QDesktopServices.openUrl(QUrl("https://github.com/Luka006y2/Crumble-Emulator/issues/new")))
+        exit_button = QPushButton("Close")
+        exit_button.clicked.connect(self.accept)
+                
+        button_layout = QHBoxLayout()
+        button_layout.addStretch()
+        button_layout.addWidget(report_form_button)
+        button_layout.addWidget(github_issue_button)
+        button_layout.addWidget(exit_button)
+        
+        main_layout.addLayout(button_layout)
         
 class GearImage(QGraphicsPixmapItem):
     def __init__(self, pixmap, clock: Clock, motor: emulator.objects.Motor, parent=None):
