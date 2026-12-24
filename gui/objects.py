@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Alexandro Luka Scorosanu López
+
 # This file is part of Crumble Emulator.
 
 # Crumble Emulator is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License
@@ -10,11 +12,14 @@
 # <https://www.gnu.org/licenses/>. 
 
 import logging
+import platform
 import time
-from PySide6.QtWidgets import QGraphicsPixmapItem, QGraphicsEllipseItem, QGraphicsLineItem, QWidget, QLabel, QDialog, QTabWidget, QFormLayout, QHBoxLayout, QPushButton, QApplication, QVBoxLayout, QTextBrowser
-from PySide6.QtGui import QPen, QBrush, QColor, QPainterPath, QTextOption, QDesktopServices      #BREAKPOINT: Deletion pending once debugging is ended
-from PySide6.QtCore import Qt, QPointF, QRectF, QLineF, QSizeF, QTimer, QObject, Signal, QUrl
 from urllib.parse import urlencode
+import sys
+import PySide6      #TODO: Got this for bug report. See if there's another way
+from PySide6.QtCore import Qt, QPointF, QLineF, QTimer, QObject, Signal, QUrl
+from PySide6.QtGui import QPen, QTextOption, QDesktopServices
+from PySide6.QtWidgets import QGraphicsPixmapItem, QGraphicsEllipseItem, QGraphicsLineItem, QWidget, QLabel, QDialog, QTabWidget, QFormLayout, QHBoxLayout, QPushButton, QApplication, QVBoxLayout, QTextBrowser
 import emulator.objects
 import miscellaneous.paths
 
@@ -295,9 +300,10 @@ class BugReportDialogue(QDialog):
         main_layout.addWidget(viewer)
 
         report_form_button = QPushButton("Quick Report Form")
+        #TODO: Make a form for this
         report_form_button.clicked.connect(lambda: QDesktopServices.openUrl(QUrl("https://google.com")))
         github_issue_button = QPushButton("Create GitHub issue")
-        github_issue_button.clicked.connect(lambda: QDesktopServices.openUrl(QUrl("https://github.com/Luka006y2/Crumble-Emulator/issues/new")))
+        github_issue_button.clicked.connect(self.open_github_issue)
         exit_button = QPushButton("Close")
         exit_button.clicked.connect(self.accept)
                 
@@ -308,7 +314,28 @@ class BugReportDialogue(QDialog):
         button_layout.addWidget(exit_button)
         
         main_layout.addLayout(button_layout)
-        
+
+    def open_github_issue(self):
+        report_template = (
+            f"### Describe the bug\n"
+            f"Please include a clear and concise description of what happened.\n\n"
+            f"### Steps to reproduce the issue\n"
+            f"1. \n2. \n[...]\n\n"
+            f"### System Information\n"
+            f"- **Crumble Emulator Version:** X.X.X-alpha\n"
+            f"- **OS Version:** {platform.system()} {platform.release()} ({platform.machine()})\n"
+            f"- **Python Version:** {sys.version.split()[0]}\n"
+            f"- **PySide6 Version:** {PySide6.__version__}\n"
+        )
+
+        parameters = urlencode({
+            "title": "[Bug]: ",
+            "labels": "bug",
+            "body": report_template,
+        })
+
+        QDesktopServices.openUrl(f"https://github.com/Luka006y2/Crumble-Emulator/issues/new?{parameters}")
+
 class GearImage(QGraphicsPixmapItem):
     def __init__(self, pixmap, clock: Clock, motor: emulator.objects.Motor, parent=None):
         super().__init__(pixmap, parent)
