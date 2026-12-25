@@ -214,8 +214,6 @@ class SimulationView(QGraphicsView):
                 
             if end_port.parentItem().motor.positive_port and end_port.parentItem().motor.negative_port:
                 self.main_emulator.resolve_connections()    #If I place it anywhere else, it doesn't work
-                
-                print(self.main_emulator._motors)
                 end_port.parentItem().can_run = True
         else:
             self.scene.removeItem(self.temp_cable)

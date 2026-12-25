@@ -221,7 +221,6 @@ class BoardClass:
         self._ports[name] = Port(name, port_type, state)
     
     def connect(self, start_port: Port, end_port: Port) -> bool:
-        print(f"CONNECT: {start_port} -> {end_port}")
         wire = Wire(start_port, end_port)
         if not wire.is_valid:
             return False
@@ -229,7 +228,6 @@ class BoardClass:
         return True
     
     def disconnect(self, start_port: Port, end_port: Port) -> None:
-        print(f"DISCONNECT: {start_port} -> {end_port}")
         wire = Wire(start_port, end_port)
         self._wires.remove(wire)
         
@@ -266,7 +264,8 @@ class RuntimeContextClass:
         self._variables[name] = value
     
     def get_motor(self, number: MotorNumber) -> Motor:
-        return self._motors[number]
+        if number in self._motors:
+            return self._motors[number]
     
     def set_motor(self, number: MotorNumber, motor: Motor) -> None:
         self._motors[number] = motor
@@ -317,18 +316,15 @@ class RuntimeContextClass:
         if {motor.positive_port, motor.negative_port} == motor_1_pins:
             motor.number = MotorNumber.M1
             self._motors[MotorNumber.M1] = motor
-            print("A")
             return True
         elif {motor.positive_port, motor.negative_port} == motor_2_pins:
             motor.number = MotorNumber.M2
             self._motors[MotorNumber.M2] = motor
-            print("B")
             return True
         
         return False
     
     def unregister_motor(self, motor: Motor) -> bool:
-        print(motor.number)
         if not motor.number in self._motors.keys():
             return False
 
@@ -393,11 +389,12 @@ class MotorBlock(IOStatement):
     def execute(self, context: RuntimeContextClass):
         """Performs the MotorBlock's action: change the action or speed of a specified motor"""
         motor_old = context.get_motor(self.motor_ID)
-        motor_old.set_state(MotorState(
-            self.action,
-            self.speed.evaluate(context) if self.speed is not None and self.action is not MotorAction.STOP else 0
-        ))
-        context.set_motor(self.motor_ID, motor_old)
+        if motor_old:
+            motor_old.set_state(MotorState(
+                self.action,
+                self.speed.evaluate(context) if self.speed is not None and self.action is not MotorAction.STOP else 0
+            ))
+            context.set_motor(self.motor_ID, motor_old)
 #BREAKPOINT: Check pending on whether stop makes sure no speed is applied
 
 @dataclass

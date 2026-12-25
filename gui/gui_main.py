@@ -17,6 +17,8 @@ from PySide6.QtWidgets import QMainWindow, QApplication, QStatusBar, QToolBar
 from PySide6.QtGui import QAction, QKeySequence, QDesktopServices
 from PySide6.QtCore import Qt, Signal, QObject, QUrl
 
+import emulator.emulator_main
+from emulator.file_process import main
 import emulator.file_select as fs
 from gui.simulation_view import SimulationView
 from gui.settings.settings_manager import SettingsManager
@@ -67,6 +69,8 @@ class MainWindow(QMainWindow):
         
         self.settings = SettingsManager()
         self.settings.theme_changed.connect(self.switch_theme)
+        
+        self.path = None
         
         menu = self.menuBar()
         menu.addSeparator()
@@ -149,18 +153,20 @@ class MainWindow(QMainWindow):
         help_menu.addAction(feedback_action)
         #TODO: See how I can make this be in the right side of the menu, not with other actions
 
-    file_selected = Signal(str)
-    
     def open_file(self):
         logger.debug("Action has been triggered: 'open_file'.")
-        path = fs.main()
-        self.file_selected.emit(path)
-        self.statusBar().showMessage("Opening file...", 2000)
-        logger.debug("Signal should have been triggered succesfully")
+        self.path = fs.main()
+        #TODO: ALWAYS STOP EMULATOR AFTER OPENING FILE
+        self.statusBar().showMessage("Opening file...", 2000)        
             
     def emulator_start(self):
         logger.debug("Action has been triggered: 'emulator_start'.")
-        pass
+        if self.path:
+            emulator.emulator_main.main(self.path, self.emulator_runtime_context)
+            logger.debug("Simulation now executing.")
+            self.statusBar().showMessage("Simulation running succesfully!", 2000)
+            return
+        self.statusBar().showMessage("Please select a file first!", 2000)
     
     def emulator_stop(self):
         logger.debug("Action has been triggered: 'emulator_stop'.")

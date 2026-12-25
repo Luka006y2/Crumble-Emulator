@@ -263,7 +263,7 @@ class AboutDialogue(QDialog):
         layout = QFormLayout(self.credits_tab)
         
         self.credits_label = QLabel(
-            "<h2>Authors and redits</h2>"
+            "<h2>Authors and credits</h2>"
             "<b>Developer:</b><br>"
             "- Alexandro Luka Scorosanu López, 'Luka006y2'<br>"
             "<b>Testers:</b><br>"
@@ -334,7 +334,7 @@ class BugReportDialogue(QDialog):
             "body": report_template,
         })
 
-        QDesktopServices.openUrl(f"https://github.com/Luka006y2/Crumble-Emulator/issues/new?{parameters}")
+        QDesktopServices.openUrl(QUrl(f"https://github.com/Luka006y2/Crumble-Emulator/issues/new?{parameters}"))
 
 class GearImage(QGraphicsPixmapItem):
     def __init__(self, pixmap, clock: Clock, motor: emulator.objects.Motor, parent=None):
@@ -419,7 +419,7 @@ class MotorItem(QGraphicsPixmapItem):
         self.gear_pixmap = gear_pixmap
         self.scene = scene
         self.clock = clock
-        self.motor = emulator.objects.Motor(state=emulator.objects.MotorState(emulator.objects.MotorAction.FORWARD, 50))
+        self.motor = emulator.objects.Motor()#state=emulator.objects.MotorState(emulator.objects.MotorAction.FORWARD, 50))
         
         self.can_run = False
         
@@ -445,7 +445,7 @@ class MotorItem(QGraphicsPixmapItem):
     
     def on_tick(self, delta_time):
         #Not sure if this counts as slow, considerate, busy wait
-        if self.can_run:
+        if self.can_run and self.motor.state:
             self.gear.update_speed()
             self.gear.update_rotation(delta_time)
             return

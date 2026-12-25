@@ -9,14 +9,12 @@
 # You should have received a copy of the GNU General Public License along with Crumble Emulator. If not, see
 # <https://www.gnu.org/licenses/>. 
 
-import miscellaneous.validation as vl
-import miscellaneous.paths as pt
-from emulator import emulator_main, file_process, objects
-from PySide6.QtWidgets import QApplication
-from gui import gui_main
 import logging
-
-import time
+from PySide6.QtWidgets import QApplication
+from emulator import emulator_main
+from gui import gui_main
+import miscellaneous.paths as pt
+import miscellaneous.validation as vl
 
 def main_emulator_init(path):
     return emulator_main.main(path)
@@ -36,11 +34,8 @@ def main():
     app = QApplication([])
     gui_emulator = gui_main.Emulator(emulator_runtime_context)
     window = gui_main.MainWindow(emulator_runtime_context)
-    window.file_selected.connect(lambda path: emulator_main.main(path, emulator_runtime_context))
     window.showMaximized()
     app.exec()
-    
-    #window.file_selected.connect(lambda path: emulator_main.main(path, emulator_runtime_context)
 
     gui_emulator.start()
     logger.info("Startup finished, CRUMBLE EMULATOR ready")
