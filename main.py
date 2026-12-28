@@ -10,18 +10,21 @@
 # <https://www.gnu.org/licenses/>. 
 
 import logging
+import sys
 from PySide6.QtWidgets import QApplication
 from emulator import emulator_main
 from gui import gui_main
-import miscellaneous.paths as pt
+from gui.settings.settings_manager import SettingsManager
+from miscellaneous.bootstrap import run
 import miscellaneous.validation as vl
 
 def main_emulator_init(path):
     return emulator_main.main(path)
 
 def main():
+    settings = SettingsManager()
+    cli_args = run(settings)
     logger = logging.getLogger("[MAIN]")
-    logging.basicConfig(filename=pt.LOGS_FILE, encoding='UTF-8', level=logging.DEBUG, format='[%(levelname)s] %(name)s @ %(asctime)s: %(message)s')
     logger.info("CRUMBLE EMULATOR now starting. Validations in progress...")
     
     vl.validate()
@@ -31,14 +34,13 @@ def main():
     logger.info("Emulator engine started. GUI starting")
     
     #Find how to fit these into gui_main.generate.gui(), won't work for some reason
-    app = QApplication([])
-    gui_emulator = gui_main.Emulator(emulator_runtime_context)
-    window = gui_main.MainWindow(emulator_runtime_context)
+    app = QApplication(sys.argv)
+    app.setOrganizationName("Crumble_Emulator")
+    app.setApplicationName("Crumble_Emulator")
+    #gui_emulator = gui_main.Emulator(emulator_runtime_context)
+    window = gui_main.MainWindow(emulator_runtime_context, settings)
     window.showMaximized()
     app.exec()
 
-    gui_emulator.start()
-    logger.info("Startup finished, CRUMBLE EMULATOR ready")
-    
 if __name__ == "__main__":
     main()

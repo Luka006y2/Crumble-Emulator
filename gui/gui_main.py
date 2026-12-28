@@ -14,21 +14,17 @@ import logging
 import sys
 
 from PySide6.QtWidgets import QMainWindow, QApplication, QStatusBar, QToolBar
-from PySide6.QtGui import QAction, QKeySequence, QDesktopServices
-from PySide6.QtCore import Qt, Signal, QObject, QUrl
+from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtCore import Qt, Signal, QObject
 
 import emulator.emulator_main
-from emulator.file_process import main
 import emulator.file_select as fs
 from gui.simulation_view import SimulationView
-from gui.settings.settings_manager import SettingsManager
 from gui.settings.settings_dialogue import SettingsDialogue
 from gui.objects import AboutDialogue, BugReportDialogue
-from miscellaneous.paths import LOGS_FILE
 
 
 logger = logging.getLogger("[GUI_MAIN]")
-logging.basicConfig(filename=LOGS_FILE, encoding='UTF-8', level=logging.DEBUG, format='[%(levelname)s] %(name)s @ %(asctime)s: %(message)s')
 
 class EmulatorState(Enum):
     NO_FILE = auto()
@@ -60,14 +56,14 @@ class Emulator(QObject):
         return self.state
 
 class MainWindow(QMainWindow):
-    def __init__(self, runtime_context):
+    def __init__(self, runtime_context, settings):
         super().__init__()
 
         self.emulator_runtime_context = runtime_context
         
         self.setWindowTitle("Crumble Emulator")
         
-        self.settings = SettingsManager()
+        self.settings = settings
         self.settings.theme_changed.connect(self.switch_theme)
         
         self.path = None
@@ -152,6 +148,9 @@ class MainWindow(QMainWindow):
         help_menu.addAction(bug_action)
         help_menu.addAction(feedback_action)
         #TODO: See how I can make this be in the right side of the menu, not with other actions
+        
+        logger.info("GUI started succesfully, CRUMBLE EMULATOR ready")
+
 
     def open_file(self):
         logger.debug("Action has been triggered: 'open_file'.")

@@ -9,13 +9,19 @@
 # You should have received a copy of the GNU General Public License along with Crumble Emulator. If not, see
 # <https://www.gnu.org/licenses/>. 
 
+import os
 from pathlib import Path
+import sys
 
 # ============================================================
 # Project
 # ============================================================
 
-PROJECT_DIR = Path(__file__).resolve().parent.parent
+
+if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+    PROJECT_DIR = Path(sys._MEIPASS)
+else:
+    PROJECT_DIR = Path(__file__).resolve().parent.parent
 
 
 
@@ -62,6 +68,21 @@ SETTINGS_MANAGER = SETTINGS_DIR / "settings_manager.py"
 
 MISC_PYCACHE = MISCELLANEOUS_DIR / "__pycache__"
 MISC_INIT = MISCELLANEOUS_DIR / "__init__.py"
-LOGS_FILE = MISCELLANEOUS_DIR / "logs.log"
+#LOGS_FILE = MISCELLANEOUS_DIR / "logs.log"
+LOGS_CONFIG = MISCELLANEOUS_DIR / "logs.py"
 PATHS_FILE = MISCELLANEOUS_DIR / "paths.py"
 VALIDATION_SVC = MISCELLANEOUS_DIR / "validation.py"
+BOOTSTRAP = MISCELLANEOUS_DIR / "bootstrap.py"
+
+
+
+
+APP_NAME = "CrumbleEmulator"
+
+LOCAL_APP_DATA = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+USER_DATA_DIR = LOCAL_APP_DATA / APP_NAME
+LOGS_DIR = USER_DATA_DIR / "logs"
+
+LOGS_DIR.mkdir(parents=True, exist_ok=True)
+
+LOGS_FILE = LOGS_DIR / "logs.log"

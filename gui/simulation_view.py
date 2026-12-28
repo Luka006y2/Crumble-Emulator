@@ -9,15 +9,13 @@
 # You should have received a copy of the GNU General Public License along with Crumble Emulator. If not, see
 # <https://www.gnu.org/licenses/>. 
 
-from PySide6.QtWidgets import QGraphicsView, QGraphicsScene, QGraphicsPixmapItem
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QPixmap, QBrush, QPen
-import miscellaneous.paths as pt
+from PySide6.QtWidgets import QGraphicsView, QGraphicsScene
 import emulator.objects as emo
-import emulator.emulator_main
-from gui.settings.settings_manager import SettingsManager
-
 import gui.objects as objects
+from gui.settings.settings_manager import SettingsManager
+import miscellaneous.paths as pt
 
 class SimulationView(QGraphicsView):
     status_message = Signal(str, int)
@@ -58,7 +56,10 @@ class SimulationView(QGraphicsView):
 
         self.fps_label = objects.FPSLabel(self.clock, self)
         self.fps_label.hide()
+        
+        #Signal/Socket Connections (for settings):
         self.settings.show_fps_counter_changed.connect(self.toggle_fps_counter)
+        self.settings.target_framerate_changed.connect(self.clock._change_target_framerate)
         
         #TODO: this would add itself when dragged from the left utils board
         crumble = objects.BoardItem(emulator.board, QPixmap(pt.BOARD_IMAGE))

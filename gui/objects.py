@@ -21,10 +21,9 @@ from PySide6.QtCore import Qt, QPointF, QLineF, QTimer, QObject, Signal, QUrl
 from PySide6.QtGui import QPen, QTextOption, QDesktopServices
 from PySide6.QtWidgets import QGraphicsPixmapItem, QGraphicsEllipseItem, QGraphicsLineItem, QWidget, QLabel, QDialog, QTabWidget, QFormLayout, QHBoxLayout, QPushButton, QApplication, QVBoxLayout, QTextBrowser
 import emulator.objects
-import miscellaneous.paths
+from miscellaneous.paths import LICENSE
 
 logger = logging.getLogger("[GUI_OBJECTS]")
-logging.basicConfig(filename="logs.log", encoding='UTF-8', level=logging.DEBUG, format='[%(levelname)s] %(name)s @ %(asctime)s: %(message)s')
 
 class Clock(QObject):
     tick = Signal(float)
@@ -104,6 +103,10 @@ class Clock(QObject):
         delay_ms = max(1, round(remaining * 1000))
 
         self._timer.start(delay_ms)
+    
+    def _change_target_framerate(self, target):
+        self.target_fps = target
+        self.interval = 1 / self.target_fps
 
 class FPSLabel(QWidget):
     def __init__(self, clock: Clock, parent=None):
@@ -251,7 +254,7 @@ class AboutDialogue(QDialog):
         centered_text = QTextOption()
         centered_text.setAlignment(Qt.AlignmentFlag.AlignCenter)
         viewer.document().setDefaultTextOption(centered_text)
-        viewer.setPlainText(miscellaneous.paths.LICENSE.read_text(encoding='UTF-8'))
+        viewer.setPlainText(LICENSE.read_text(encoding='UTF-8'))
         box.addWidget(viewer)
         
         exit_button = QPushButton("Close")
@@ -368,7 +371,7 @@ class GearImage(QGraphicsPixmapItem):
     def delete(self):
         self.scene
         self.clock.tick.disconnect(self.update_rotation)
-        logger.debug(f"Object deleted: GearImage ({self})")
+        logger.debug("Object deleted: GearImage (%s)", self)
         
 class PortItem(QGraphicsEllipseItem):
     def __init__(self, port: emulator.objects.Port, parent=None):
@@ -456,5 +459,5 @@ class MotorItem(QGraphicsPixmapItem):
         self.gear.delete()
         self.scene.removeItem(self.gear)
         self.scene.removeItem(self)
-        logger.debug(f"Object deleted: MotorItem ({self})")
+        logger.debug("Object deleted: MotorItem (%s)", self)
         #TODO: Heard I must disconnect from clock before deleting
