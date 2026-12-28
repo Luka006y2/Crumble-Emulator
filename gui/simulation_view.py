@@ -55,7 +55,8 @@ class SimulationView(QGraphicsView):
         self.clock.start()
 
         self.fps_label = objects.FPSLabel(self.clock, self)
-        self.fps_label.hide()
+        if not settings.get_show_fps_counter:
+            self.fps_label.hide()
         
         #Signal/Socket Connections (for settings):
         self.settings.show_fps_counter_changed.connect(self.toggle_fps_counter)

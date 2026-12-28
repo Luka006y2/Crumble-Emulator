@@ -9,8 +9,8 @@
 # You should have received a copy of the GNU General Public License along with Crumble Emulator. If not, see
 # <https://www.gnu.org/licenses/>. 
 
-from PySide6.QtWidgets import QDialog, QVBoxLayout, QTabWidget, QWidget, QFormLayout, QCheckBox, QComboBox, QPushButton, QHBoxLayout, QLabel, QApplication, QTextBrowser, QInputDialog, QLineEdit, QSpinBox
-from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (QDialog, QVBoxLayout, QTabWidget, QWidget, QFormLayout, QCheckBox, QComboBox, QPushButton,
+                               QHBoxLayout, QLineEdit, QSpinBox, QMessageBox, QGroupBox, QScrollArea, QFrame)
 
 class SettingsDialogue(QDialog):
     def __init__(self, settings, parent=None):
@@ -18,7 +18,7 @@ class SettingsDialogue(QDialog):
         self.settings = settings
         
         self.setWindowTitle("Settings")
-        self.setMinimumWidth(450)
+        self.setFixedSize(500, 450)
                 
         self.tabs = QTabWidget()
         self.general_tab = QWidget()
@@ -27,6 +27,7 @@ class SettingsDialogue(QDialog):
         self.tabs.addTab(self.general_tab, "General")
         self.tabs.addTab(self.appearance_tab, "Appearance")
         self.tabs.addTab(self.advanced_tab, "Advanced")
+        self.tabs.currentChanged.connect(self._on_tab_changed)
 
         self.create_general_tab()
         self.create_appearance_tab()
@@ -42,6 +43,14 @@ class SettingsDialogue(QDialog):
         main_layout = QVBoxLayout(self)
         main_layout.addWidget(self.tabs)
         main_layout.addLayout(button_layout)
+    
+    def _on_tab_changed(self, index: int):
+        if index == 2:      #2 -> Advanced tab
+            QMessageBox.warning(
+                self,
+                "Advanced Settings Tab",
+                "You are about to enter the Advanced Settings Tab. Changes made here may affect the whole program, including its ability to start.<br><b>Only modify these settings if you are fully aware of what you are doing</b>"
+            )
     
     def _create_checkbox(self, name: str, is_checked: bool, socket, layout: QFormLayout) -> None:
         checkbox = QCheckBox()
@@ -71,26 +80,73 @@ class SettingsDialogue(QDialog):
         layout.addRow(name, input_field)
         
     def create_general_tab(self) -> None:
-        layout = QFormLayout(self.general_tab)
+        main_layout = QVBoxLayout(self.general_tab)
+        main_layout.setContentsMargins(0, 0, 0, 0)
+    
+        scroll_area = QScrollArea()
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        scroll_content = QWidget()
+        layout = QVBoxLayout(scroll_content)
         
-        self._create_checkbox("INOP: Remember window size on exit", self.settings._remember_window_size, self.settings.set_remember_window_size, layout)
+        placeholder_group = QGroupBox("Placeholder")
+        placeholder_group_layout = QFormLayout(placeholder_group)
+        self._create_checkbox("INOP: Remember window size on exit", self.settings._remember_window_size, self.settings.set_remember_window_size, placeholder_group_layout)
+        
+        layout.addWidget(placeholder_group)
+        layout.addStretch()
+
+        scroll_area.setWidget(scroll_content)
+        main_layout.addWidget(scroll_area)
     
     def create_appearance_tab(self) -> None:
-        layout = QFormLayout(self.appearance_tab)
-        #layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint)
+        main_layout = QVBoxLayout(self.appearance_tab)
+        main_layout.setContentsMargins(0, 0, 0, 0)
+    
+        scroll_area = QScrollArea()
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        scroll_content = QWidget()
+        layout = QVBoxLayout(scroll_content)
         
-        self._create_dropdown("Theme", ["System", "Light", "Dark"], self.settings._theme.capitalize(), self.settings.set_theme, layout)
+        placeholder_group = QGroupBox("Placeholder")
+        placeholder_group_layout = QFormLayout(placeholder_group)
+        self._create_dropdown("Theme", ["System", "Light", "Dark"], self.settings._theme.capitalize(), self.settings.set_theme, placeholder_group_layout)
+        
+        layout.addWidget(placeholder_group)
+        layout.addStretch()
+        
+        scroll_area.setWidget(scroll_content)
+        main_layout.addWidget(scroll_area)
         
     def create_advanced_tab(self) -> None:
-        layout = QFormLayout(self.advanced_tab)
+        main_layout = QVBoxLayout(self.advanced_tab)
+        main_layout.setContentsMargins(0, 0, 0, 0)
+    
+        scroll_area = QScrollArea()
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        scroll_content = QWidget()
+        layout = QVBoxLayout(scroll_content)
         
-        self._create_checkbox("Show FPS counter", self.settings._show_fps_counter, self.settings.set_show_fps_counter, layout)
-        self._create_integer_input("Target framerate", self.settings._target_framerate, 1, 999, self.settings.set_target_framerate, layout)
-        self._create_dropdown("Log level", ["NOTSET", "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL", "FATAL"], self.settings._log_level.upper(), self.settings.set_log_level, layout)
-        self._create_text_input("Log format", self.settings._log_format, self.settings.set_log_format, layout)
-        self._create_text_input("Log date format", self.settings._log_date_format, self.settings.set_log_date_format, layout)
-        self._create_checkbox("Logs use UTC timestamps", self.settings._log_use_utc, self.settings.set_log_use_utc, layout)
-        self._create_integer_input("Log file max bytes", self.settings._log_max_bytes, 0, 999999999, self.settings.set_log_max_bytes, layout)
-        self._create_integer_input("Log file backup count", self.settings._log_backup_count, 0, 999999999, self.settings.set_log_backup_count, layout)
-        self._create_text_input("Log file encoding", self.settings._log_encoding, self.settings.set_log_encoding, layout)
+        performance_group = QGroupBox("Performance")
+        performance_group_layout = QFormLayout(performance_group)
+        self._create_checkbox("Show FPS counter", self.settings._show_fps_counter, self.settings.set_show_fps_counter, performance_group_layout)
+        self._create_integer_input("Target framerate", self.settings._target_framerate, 1, 999, self.settings.set_target_framerate, performance_group_layout)
         
+        logs_group = QGroupBox("Logging")
+        logs_group_layout = QFormLayout(logs_group)
+        self._create_dropdown("Log level", ["NOTSET", "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL", "FATAL"], self.settings._log_level.upper(), self.settings.set_log_level, logs_group_layout)
+        self._create_text_input("Log format", self.settings._log_format, self.settings.set_log_format, logs_group_layout)
+        self._create_text_input("Log date format", self.settings._log_date_format, self.settings.set_log_date_format, logs_group_layout)
+        self._create_checkbox("Logs use UTC timestamps", self.settings._log_use_utc, self.settings.set_log_use_utc, logs_group_layout)
+        self._create_integer_input("Log file max bytes", self.settings._log_max_bytes, 0, 999999999, self.settings.set_log_max_bytes, logs_group_layout)
+        self._create_integer_input("Log file backup count", self.settings._log_backup_count, 0, 999999999, self.settings.set_log_backup_count, logs_group_layout)
+        self._create_text_input("Log file encoding", self.settings._log_encoding, self.settings.set_log_encoding, logs_group_layout)
+        
+        layout.addWidget(performance_group)
+        layout.addWidget(logs_group)
+        #layout.addStretch()
+        
+        scroll_area.setWidget(scroll_content)
+        main_layout.addWidget(scroll_area)

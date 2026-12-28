@@ -21,7 +21,7 @@ import emulator.emulator_main
 import emulator.file_select as fs
 from gui.simulation_view import SimulationView
 from gui.settings.settings_dialogue import SettingsDialogue
-from gui.objects import AboutDialogue, BugReportDialogue
+from gui.objects import AboutDialogue, BugReportDialogue, FeatureRequestDialogue
 
 
 logger = logging.getLogger("[GUI_MAIN]")
@@ -142,10 +142,14 @@ class MainWindow(QMainWindow):
         bug_action = QAction("Report Bug", self)
         bug_action.triggered.connect(self.report_bug)
         bug_action.setStatusTip("Report a bug to the developer!")
+        feature_action = QAction("Request Feature", self)
+        feature_action.triggered.connect(self.request_feature)
+        feature_action.setStatusTip("Request a feature to the developer!")
         feedback_action = QAction("Feedback", self)
         feedback_action.triggered.connect(self.give_feedback)
         feedback_action.setStatusTip("Give feedback about Crumble Emulator")
         help_menu.addAction(bug_action)
+        help_menu.addAction(feature_action)
         help_menu.addAction(feedback_action)
         #TODO: See how I can make this be in the right side of the menu, not with other actions
         
@@ -215,6 +219,10 @@ class MainWindow(QMainWindow):
         logger.debug("Action has been triggered: 'report_bug'.")
         BugReportDialogue().exec()
     
+    def request_feature(self):
+        logger.debug("Action has been triggered: 'request_feature'.")
+        FeatureRequestDialogue().exec()
+        
     def give_feedback(self):
         logger.debug("Action has been triggered: 'give_feedback'.")
         return

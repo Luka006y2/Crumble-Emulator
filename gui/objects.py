@@ -324,21 +324,79 @@ class BugReportDialogue(QDialog):
             f"Please include a clear and concise description of what happened.\n\n"
             f"### Steps to reproduce the issue\n"
             f"1. \n2. \n[...]\n\n"
+            f"### Expected behavior\n"
+            f"Include a clear and concise description of what you expected to happen.\n"
             f"### System Information\n"
             f"- **Crumble Emulator Version:** X.X.X-alpha\n"
             f"- **OS Version:** {platform.system()} {platform.release()} ({platform.machine()})\n"
             f"- **Python Version:** {sys.version.split()[0]}\n"
             f"- **PySide6 Version:** {PySide6.__version__}\n"
+            f"### Additional context\n"
+            f"Add any other context or useful information about the problem here."
         )
 
         parameters = urlencode({
             "title": "[Bug]: ",
-            "labels": "bug",
+            "labels": "Bug",
             "body": report_template,
         })
 
         QDesktopServices.openUrl(QUrl(f"https://github.com/Luka006y2/Crumble-Emulator/issues/new?{parameters}"))
 
+class FeatureRequestDialogue(QDialog):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Feature Request - Crumble Emulator")
+        self.resize(600, 350)
+        
+        main_layout = QVBoxLayout(self)
+        
+        viewer = QTextBrowser()
+        viewer.setOpenExternalLinks(True)
+        viewer.setHtml("<h2>Feature Request</h2>"
+                    "<p>Thanks for helping improve Crumble Emulator! As of right now, you can submit a feature request in two ways:</p>"
+                    "<p>1. <b>Using the Quick Request Form</b>. Best suited for quick requests and those unfamiliar with GitHub.<br>"
+                    "2. <b>Opening a GitHub issue on our repository <i>(requires free GitHub account)</i></b>. Best suited for detailed requests that get directly sent to us. By submitting directly on GitHub, you help us track and implement features faster.</p>"
+                    "<p><b>Regardless of the chosen option, we will try our best to keep you updated with the status of your request.</b></p>"
+                    "<p><small>Submitting a request does not guarantee developer action. Your form of contact, GitHub handle or email, will be kept as long as your request is open within our repository. By requesting a feature you may be added to Crumble Emulator's credits by GitHub handle or preferred name (never email). You may request a copy of your data or a modification of the credits (if applicable) by sending an email to <a href='mailto:crumbleemulator@gmail.com'>crumbleemulator@gmail.com</a>"
+        )
+        
+        main_layout.addWidget(viewer)
+
+        request_form_button = QPushButton("Quick Request Form")
+        #TODO: Make a form for this
+        request_form_button.clicked.connect(lambda: QDesktopServices.openUrl(QUrl("https://google.com")))
+        github_issue_button = QPushButton("Create GitHub issue")
+        github_issue_button.clicked.connect(self.open_github_issue)
+        exit_button = QPushButton("Close")
+        exit_button.clicked.connect(self.accept)
+                
+        button_layout = QHBoxLayout()
+        button_layout.addStretch()
+        button_layout.addWidget(request_form_button)
+        button_layout.addWidget(github_issue_button)
+        button_layout.addWidget(exit_button)
+        
+        main_layout.addLayout(button_layout)
+
+    def open_github_issue(self):
+        request_template = (
+            f"### Summary\n"
+            f"Brief explanation of the proposed feature.\n\n"
+            f"### Basic example\n"
+            f"Include a basic example or links (if any) here.\n"
+            f"### Motivation\n"
+            f"Why are you requesting this? What use cases does it support? What is the expected outcome?\n"
+        )
+
+        parameters = urlencode({
+            "title": "[Feature]: ",
+            "labels": "Feature",
+            "body": request_template,
+        })
+
+        QDesktopServices.openUrl(QUrl(f"https://github.com/Luka006y2/Crumble-Emulator/issues/new?{parameters}"))
+        
 class GearImage(QGraphicsPixmapItem):
     def __init__(self, pixmap, clock: Clock, motor: emulator.objects.Motor, parent=None):
         super().__init__(pixmap, parent)
