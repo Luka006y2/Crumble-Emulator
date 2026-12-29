@@ -20,6 +20,7 @@ import PySide6      #TODO: Got this for bug report. See if there's another way
 from PySide6.QtCore import Qt, QPointF, QLineF, QTimer, QObject, Signal, QUrl
 from PySide6.QtGui import QPen, QTextOption, QDesktopServices
 from PySide6.QtWidgets import QGraphicsPixmapItem, QGraphicsEllipseItem, QGraphicsLineItem, QWidget, QLabel, QDialog, QTabWidget, QFormLayout, QHBoxLayout, QPushButton, QApplication, QVBoxLayout, QTextBrowser
+from __init__ import __version__ as software_version
 import emulator.objects
 from miscellaneous.paths import LICENSE
 
@@ -327,12 +328,12 @@ class BugReportDialogue(QDialog):
             f"### Expected behavior\n"
             f"Include a clear and concise description of what you expected to happen.\n"
             f"### System Information\n"
-            f"- **Crumble Emulator Version:** X.X.X-alpha\n"
+            f"- **Crumble Emulator Version:** {software_version}\n"
             f"- **OS Version:** {platform.system()} {platform.release()} ({platform.machine()})\n"
             f"- **Python Version:** {sys.version.split()[0]}\n"
             f"- **PySide6 Version:** {PySide6.__version__}\n"
             f"### Additional context\n"
-            f"Add any other context or useful information about the problem here."
+            f"Add any other context or useful information about the problem here.\n"
         )
 
         parameters = urlencode({
@@ -381,12 +382,14 @@ class FeatureRequestDialogue(QDialog):
 
     def open_github_issue(self):
         request_template = (
-            f"### Summary\n"
-            f"Brief explanation of the proposed feature.\n\n"
-            f"### Basic example\n"
-            f"Include a basic example or links (if any) here.\n"
             f"### Motivation\n"
-            f"Why are you requesting this? What use cases does it support? What is the expected outcome?\n"
+            f"Is your feature request related to a problem? If so, please describe it.\n"
+            f"### Describe the solution you'd like\n"
+            f"Please provide a clear and concise description of what you want to happen. Include any examples (if any) here\n"
+            f"### Describe alternatives you've considered\n"
+            f"Please include a clear and concise description of any alternative solutions or features you've considered.\n"
+            f"### Additional context\n"
+            f"Add any other context or screenshots about the feature request here.\n"
         )
 
         parameters = urlencode({
