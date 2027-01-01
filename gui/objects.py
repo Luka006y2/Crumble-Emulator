@@ -20,6 +20,7 @@ import PySide6      #TODO: Got this for bug report. See if there's another way
 from PySide6.QtCore import Qt, QPointF, QLineF, QTimer, QObject, Signal, QUrl
 from PySide6.QtGui import QPen, QTextOption, QDesktopServices
 from PySide6.QtWidgets import QGraphicsPixmapItem, QGraphicsEllipseItem, QGraphicsLineItem, QWidget, QLabel, QDialog, QTabWidget, QFormLayout, QHBoxLayout, QPushButton, QApplication, QVBoxLayout, QTextBrowser
+from __init__ import __version__ as software_version
 import emulator.objects
 from miscellaneous.paths import LICENSE
 
@@ -188,7 +189,7 @@ class AboutDialogue(QDialog):
             
             self.info_label = QLabel(
                 "<h2>Crumble Emulator</h2>"
-                "<h4>Version X.X.X-alpha - Created and developed by Alexandro Luka Scorosanu López</h4>"
+                f"<h4>Version {software_version} - Created and developed by Alexandro Luka Scorosanu López</h4>"
                 "<p>Copyright (C) 2026 Alexandro Luka Scorosanu López<br>"
                 "Licensed under the <b>GNU General Public License v3.0 (GPLv3)</b>.</p>"
                 "<p>Source code, midnight commits and coding time:<br>"
@@ -264,23 +265,30 @@ class AboutDialogue(QDialog):
 
     def create_credits_tab(self):
         layout = QFormLayout(self.credits_tab)
+        layout.setContentsMargins(0, 0, 0, 0)
         
-        self.credits_label = QLabel(
+        viewer = QTextBrowser()
+        viewer.setHtml(
             "<h2>Authors and credits</h2>"
             "<b>Developer:</b><br>"
             "- Alexandro Luka Scorosanu López, 'Luka006y2'<br>"
-            "<b>Testers:</b><br>"
-            "- None<br>"
             "<b>Image sources:</b><br>"
             "- Crumble Board: <i><a href='https://redfernelectronics.co.uk/crumble/'>https://redfernelectronics.co.uk/crumble/</a></i><br>"
             "- Motor: <i><a href='https://projects.raspberrypi.org/en/projects/getting-started-crumble/8'>https://projects.raspberrypi.org/en/projects/getting-started-crumble/8</a></i><br>"
             "- Motor's gear: <i>Designed by Magnific, <a href='https://www.magnific.com'>https://www.magnific.com</a></i><br>"
+            "<b>Documentation Inspiration</b><br>"
+            "- CHANGELOG.md: <i><a href='https://keepachangelog.com'>keepachangelog.com</a>.</i><br>"
+            "- CODE_OF_CONDUCT.md: <i><a href='https://www.contributor-covenant.org'>Contributor Covenant's website</a>.</i><br>"
+            "- CONTRIBUTING.md: <i><a href='https://github.com/thoughtbot/templates/blob/main/CONTRIBUTING.md.template'>Thoughtbot's CONTRIBUTING.md.template</a>.</i><br>"
+            "- README.md: <i><a href='https://github.com/banesullivan/README'>Bane Sullivan's \"How to write a good README\"</a>.</i><br>"
+            "- SECURITY.md: <i><a href='https://safeguard.sh/resources/blog/write-a-security-md-for-your-open-source-repo'>SafeGuard's SECURITY.md writing guide</a>, <a href='https://safeguard.sh/resources/blog/how-to-write-a-vulnerability-disclosure-policy-developers-respect'>SafeGuard's Vulnerability Disclosure Policy writing guide</a>, and <a href='https://disclose.io/'>disclose.io</a></i>.<br>"
             "<b>Special thanks:</b><br>"
-            "- None<br>"
+            "- <b>To Cecilia and everyone else who I taught Crumble</b> for inspiring me into developing this project with the purpose of helping her and all of the others learn Crumble in an easy way.<br>"
+            "- <b>To Fernando</b> for convincing me to learn Python in a car trip and always listening to my crazy ideas. Shoutout to <a href='https://www.youtube.com/watch?v=nKPbfIU442g'>Dalto's Python Course on YouTube!</a><br>"
         )
         
-        self.credits_label.setOpenExternalLinks(True)
-        layout.addRow(self.credits_label)
+        viewer.setOpenExternalLinks(True)
+        layout.addRow(viewer)
 
 class BugReportDialogue(QDialog):
     def __init__(self, parent=None):
@@ -327,12 +335,12 @@ class BugReportDialogue(QDialog):
             f"### Expected behavior\n"
             f"Include a clear and concise description of what you expected to happen.\n"
             f"### System Information\n"
-            f"- **Crumble Emulator Version:** X.X.X-alpha\n"
+            f"- **Crumble Emulator Version:** {software_version}\n"
             f"- **OS Version:** {platform.system()} {platform.release()} ({platform.machine()})\n"
             f"- **Python Version:** {sys.version.split()[0]}\n"
             f"- **PySide6 Version:** {PySide6.__version__}\n"
             f"### Additional context\n"
-            f"Add any other context or useful information about the problem here."
+            f"Add any other context or useful information about the problem here.\n"
         )
 
         parameters = urlencode({
@@ -381,12 +389,14 @@ class FeatureRequestDialogue(QDialog):
 
     def open_github_issue(self):
         request_template = (
-            f"### Summary\n"
-            f"Brief explanation of the proposed feature.\n\n"
-            f"### Basic example\n"
-            f"Include a basic example or links (if any) here.\n"
             f"### Motivation\n"
-            f"Why are you requesting this? What use cases does it support? What is the expected outcome?\n"
+            f"Is your feature request related to a problem? If so, please describe it.\n"
+            f"### Describe the solution you'd like\n"
+            f"Please provide a clear and concise description of what you want to happen. Include any examples (if any) here\n"
+            f"### Describe alternatives you've considered\n"
+            f"Please include a clear and concise description of any alternative solutions or features you've considered.\n"
+            f"### Additional context\n"
+            f"Add any other context or screenshots about the feature request here.\n"
         )
 
         parameters = urlencode({

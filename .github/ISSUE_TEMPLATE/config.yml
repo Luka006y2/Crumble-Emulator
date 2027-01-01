@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Direct Email Report
+    url: mailto:crumbleemulator@gmail.com
+    about: Please report security vulnerabilities here. Check SECURITY.md for more information.
